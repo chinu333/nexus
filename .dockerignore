@@ -1,0 +1,37 @@
+# Ignore virtual environment
+nexus/
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Do NOT ignore .env — required at build time for Azure keys
+# Do NOT ignore *.db — pre-seeded database ships with image
+
+# Docs (optional — keep if you want them in the image)
+# README.md
+# DEMO_TALK_TRACK.md
+# nexus_markmap.md
+# nexus_markmap.html

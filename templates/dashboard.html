@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS — Control Tower Dashboard</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        /* Leaflet overrides for dark theme */
+        .leaflet-container { background: #0a0e27; }
+        .leaflet-popup-content-wrapper { background: rgba(10,15,32,0.95); color: #e8ecf1; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; backdrop-filter: blur(20px); }
+        .leaflet-popup-tip { background: rgba(10,15,32,0.95); }
+        .leaflet-popup-close-button { color: #8a94a6 !important; }
+        .leaflet-control-zoom a { background: rgba(10,15,32,0.85) !important; color: #e8ecf1 !important; border-color: rgba(255,255,255,0.08) !important; }
+        .truck-marker { background: none !important; border: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+
+        <!-- ═══ Sidebar ═══ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">N</div>
+                <div class="brand-text">
+                    <h1>NEXUS</h1>
+                    <span>Supply Chain Intelligence</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item active">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/" class="nav-item" onclick="document.getElementById('shipment-search').focus(); return false;">
+                    <span class="nav-icon">📦</span>
+                    <span>Shipments</span>
+                </a>
+                <a href="/driver" class="nav-item">
+                    <span class="nav-icon">🚛</span>
+                    <span>Driver App</span>
+                </a>
+                <a href="/analytics" class="nav-item">
+                    <span class="nav-icon">📈</span>
+                    <span>Analytics</span>
+                </a>
+
+                <div class="nav-divider"></div>
+
+                <div class="nav-item" onclick="NEXUS.toggleNotifPanel()">
+                    <span class="nav-icon">🔔</span>
+                    <span>Notifications</span>
+                </div>
+                <div class="nav-item" onclick="Dashboard.showRoutePlanner()">
+                    <span class="nav-icon">🗺️</span>
+                    <span>Route Planner</span>
+                </div>
+                <div class="nav-item" id="nav-agents" onclick="Dashboard.showAgentsPanel()">
+                    <span class="nav-icon">🤖</span>
+                    <span>AI Agents</span>
+                </div>
+
+                <div class="nav-divider"></div>
+
+                <div class="nav-item" onclick="Dashboard.showSettingsPanel()">
+                    <span class="nav-icon">⚙️</span>
+                    <span>Settings</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <div class="status-dot"></div>
+                    <span>All systems operational</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ═══ Main Content ═══ -->
+        <main class="main-content">
+
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <div class="breadcrumb">
+                        <span>NEXUS</span> / <span class="current">Control Tower</span>
+                    </div>
+                    <div class="header-search">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="global-search" placeholder="Search shipments, drivers, routes…">
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="header-btn" id="notif-btn" title="Notifications">
+                        🔔
+                        <span class="badge" id="notif-badge" style="display:none">0</span>
+                    </button>
+                    <button class="header-btn" title="Refresh" onclick="Dashboard.loadAll()">🔄</button>
+                    <div class="user-avatar-wrap">
+                        <div class="user-avatar" title="Operations Admin" onclick="Dashboard.toggleUserMenu(event)">OA</div>
+                        <div class="user-menu" id="user-menu">
+                            <div class="user-menu-header">
+                                <div class="user-menu-avatar">OA</div>
+                                <div>
+                                    <div class="user-menu-name">Operations Admin</div>
+                                    <div class="user-menu-role">NEXUS Control Tower</div>
+                                </div>
+                            </div>
+                            <div class="user-menu-divider"></div>
+                            <div class="user-menu-item" onclick="Dashboard.showSettingsPanel(); Dashboard.toggleUserMenu(event)">
+                                <span>⚙️</span> Settings
+                            </div>
+                            <div class="user-menu-item" onclick="Dashboard.showAgentsPanel(); Dashboard.toggleUserMenu(event)">
+                                <span>🤖</span> AI Agents Status
+                            </div>
+                            <div class="user-menu-item" onclick="NEXUS.toggleNotifPanel(); Dashboard.toggleUserMenu(event)">
+                                <span>🔔</span> Notifications
+                            </div>
+                            <div class="user-menu-divider"></div>
+                            <div class="user-menu-item" onclick="Dashboard.loadAll(); Dashboard.toggleUserMenu(event)">
+                                <span>🔄</span> Refresh All Data
+                            </div>
+                            <div class="user-menu-item">
+                                <span>📋</span> System: <span class="user-menu-status">Operational</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+
+                <!-- KPI Row -->
+                <div class="kpi-grid">
+                    <div class="kpi-card glass blue fade-in">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Active Shipments</span>
+                            <div class="kpi-icon">📦</div>
+                        </div>
+                        <div class="kpi-value" id="kpi-active">—</div>
+                        <div class="kpi-sub" id="kpi-active-sub">loading…</div>
+                    </div>
+                    <div class="kpi-card glass green fade-in" style="animation-delay:0.05s">
+                        <div class="kpi-header">
+                            <span class="kpi-label">On-Time Rate</span>
+                            <div class="kpi-icon">✅</div>
+                        </div>
+                        <div class="kpi-value" id="kpi-ontime">—</div>
+                        <div class="kpi-sub">delivery performance</div>
+                    </div>
+                    <div class="kpi-card glass orange fade-in" style="animation-delay:0.1s">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Delayed</span>
+                            <div class="kpi-icon">⏱</div>
+                        </div>
+                        <div class="kpi-value" id="kpi-delayed">—</div>
+                        <div class="kpi-sub" id="kpi-delayed-sub">loading…</div>
+                    </div>
+                    <div class="kpi-card glass red fade-in" style="animation-delay:0.15s">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Exceptions</span>
+                            <div class="kpi-icon">⚠️</div>
+                        </div>
+                        <div class="kpi-value" id="kpi-exceptions">—</div>
+                        <div class="kpi-sub">requiring attention</div>
+                    </div>
+                    <div class="kpi-card glass purple fade-in" style="animation-delay:0.2s">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Delivered</span>
+                            <div class="kpi-icon">✓</div>
+                        </div>
+                        <div class="kpi-value" id="kpi-delivered">—</div>
+                        <div class="kpi-sub" id="kpi-delivered-sub">loading…</div>
+                    </div>
+                    <div class="kpi-card glass cyan fade-in" style="animation-delay:0.25s">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Active Drivers</span>
+                            <div class="kpi-icon">🚛</div>
+                        </div>
+                        <div class="kpi-value" id="kpi-drivers">—</div>
+                        <div class="kpi-sub" id="kpi-drivers-sub">loading…</div>
+                    </div>
+                </div>
+
+                <!-- Map + Shipments Grid -->
+                <div class="dashboard-grid">
+
+                    <!-- Map -->
+                    <div class="map-container glass">
+                        <div class="map-overlay">
+                            <button class="map-filter-btn active" data-filter="all">All</button>
+                            <button class="map-filter-btn" data-filter="in_transit">In Transit</button>
+                            <button class="map-filter-btn" data-filter="delayed">Delayed</button>
+                            <button class="map-filter-btn" data-filter="exception">Exceptions</button>
+                            <button class="map-filter-btn" data-filter="delivered">Delivered</button>
+                        </div>
+                        <div id="map"></div>
+                    </div>
+
+                    <!-- Shipments Panel -->
+                    <div class="shipment-panel glass">
+                        <div class="panel-header">
+                            <span class="panel-title">Shipments</span>
+                            <span class="panel-count" id="shipment-count">0</span>
+                        </div>
+                        <div class="shipment-search">
+                            <input type="text" id="shipment-search" placeholder="Filter by ID, city, cargo…">
+                        </div>
+                        <div class="shipment-list" id="shipment-list">
+                            <div class="skeleton" style="height:50px;margin:8px 0"></div>
+                            <div class="skeleton" style="height:50px;margin:8px 0"></div>
+                            <div class="skeleton" style="height:50px;margin:8px 0"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Event Ticker — pinned at bottom -->
+            <div class="event-ticker glass">
+                <div class="panel-header">
+                    <span class="panel-title">Recent Events</span>
+                    <span class="panel-count">Live</span>
+                </div>
+                <div class="ticker-items" id="ticker-items">
+                    <div class="skeleton" style="width:280px;height:80px;flex-shrink:0"></div>
+                    <div class="skeleton" style="width:280px;height:80px;flex-shrink:0"></div>
+                    <div class="skeleton" style="width:280px;height:80px;flex-shrink:0"></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ═══ Shipment Detail Slide Panel ═══ -->
+    <div class="detail-overlay"></div>
+    <div class="detail-panel">
+        <div class="detail-header">
+            <div>
+                <div class="detail-tracking-id" id="detail-tracking-id">—</div>
+                <div id="detail-status"></div>
+            </div>
+            <button class="detail-close" onclick="NEXUS.closeDetailPanel(); NexusMap.resetView();">✕</button>
+        </div>
+        <div class="detail-body">
+            <!-- Route -->
+            <div class="detail-section">
+                <div class="detail-section-title">Route Progress</div>
+                <div id="detail-route"></div>
+            </div>
+
+            <!-- Weather (Azure Maps) — prominent position -->
+            <div class="detail-section">
+                <div class="detail-section-title">🌤️ Live Weather</div>
+                <div id="detail-weather">
+                    <div style="color:#8a94a6;font-size:12px">Select a shipment to view weather</div>
+                </div>
+            </div>
+
+            <!-- Shipment Info -->
+            <div class="detail-section">
+                <div class="detail-section-title">Shipment Details</div>
+                <div id="detail-info"></div>
+            </div>
+
+            <!-- Driver -->
+            <div class="detail-section">
+                <div class="detail-section-title">Driver</div>
+                <div id="detail-driver"></div>
+            </div>
+
+            <!-- Vehicle -->
+            <div class="detail-section">
+                <div class="detail-section-title">Vehicle</div>
+                <div id="detail-vehicle"></div>
+            </div>
+
+            <!-- Checkpoints -->
+            <div class="detail-section">
+                <div class="detail-section-title">Checkpoints</div>
+                <div class="checkpoint-timeline" id="detail-checkpoints"></div>
+            </div>
+
+            <!-- Events -->
+            <div class="detail-section">
+                <div class="detail-section-title">Event Log</div>
+                <div class="events-timeline" id="detail-events"></div>
+            </div>
+
+            <!-- AI Chat -->
+            <div class="ai-chat-section">
+                <div class="detail-section-title">Ask NEXUS AI</div>
+                <div class="ai-chat-input">
+                    <input type="text" id="ai-input" placeholder="Ask about this shipment…">
+                    <button onclick="Dashboard.askAI()">Ask</button>
+                </div>
+                <div class="ai-response" id="ai-response"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Notifications Panel ═══ -->
+    <div class="notif-panel">
+        <div class="panel-header" style="padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.08)">
+            <span class="panel-title">Notifications</span>
+            <button style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:4px 12px;color:#8a94a6;font-size:11px;cursor:pointer" onclick="NEXUS.closeNotifPanel()">Close</button>
+        </div>
+        <div class="notif-list">
+            <div class="skeleton" style="height:60px;margin:8px 0"></div>
+            <div class="skeleton" style="height:60px;margin:8px 0"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Route Planner Panel ═══ -->
+    <div class="agents-panel" id="route-planner-panel">
+        <div class="panel-header" style="padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.08)">
+            <span class="panel-title">🗺️ Route Planner</span>
+            <button style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:4px 12px;color:#8a94a6;font-size:11px;cursor:pointer" onclick="Dashboard.closeRoutePlanner()">Close</button>
+        </div>
+        <div style="padding:12px 16px 8px;border-bottom:1px solid rgba(255,255,255,0.06)">
+            <div style="display:flex;gap:6px">
+                <button class="rp-filter-btn active" data-filter="in_transit" onclick="Dashboard.filterRoutePlanner('in_transit',this)">In Transit</button>
+                <button class="rp-filter-btn" data-filter="delayed" onclick="Dashboard.filterRoutePlanner('delayed',this)">Delayed</button>
+                <button class="rp-filter-btn" data-filter="all" onclick="Dashboard.filterRoutePlanner('all',this)">All</button>
+            </div>
+        </div>
+        <div class="agents-list" id="route-planner-list" style="flex:1;overflow-y:auto">
+            <div class="skeleton" style="height:60px;margin:8px 0"></div>
+        </div>
+        <!-- AI Route Analysis Section -->
+        <div id="rp-ai-section" style="display:none;border-top:1px solid rgba(255,255,255,0.08)">
+            <div style="padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between">
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary)">🤖 AI Route Analysis</span>
+                <button id="rp-ai-btn" class="rp-ai-trigger-btn" onclick="Dashboard.analyzeRouteAI()">
+                    <span class="rp-ai-sparkle">✦</span> Analyze with Azure OpenAI
+                </button>
+            </div>
+            <div id="rp-ai-result" style="padding:0 16px 14px"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Settings Panel ═══ -->
+    <div class="agents-panel" id="settings-panel">
+        <div class="panel-header" style="padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.08)">
+            <span class="panel-title">⚙️ Settings</span>
+            <button style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:4px 12px;color:#8a94a6;font-size:11px;cursor:pointer" onclick="Dashboard.closeSettingsPanel()">Close</button>
+        </div>
+        <div class="agents-list" id="settings-menu" style="padding:12px">
+            <div class="settings-menu-item" onclick="Dashboard.openNewShipmentForm()">
+                <span class="settings-menu-icon">📦</span>
+                <div>
+                    <div class="settings-menu-label">Create New Shipment</div>
+                    <div class="settings-menu-desc">Add a shipment to the system</div>
+                </div>
+                <span style="color:var(--text-muted);font-size:14px">›</span>
+            </div>
+        </div>
+        <!-- New Shipment Form (hidden by default) -->
+        <div id="new-shipment-form" style="display:none;padding:16px;overflow-y:auto;flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+                <button class="settings-back-btn" onclick="Dashboard.backToSettingsMenu()">←</button>
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary)">New Shipment</span>
+            </div>
+            <form id="shipment-intake-form" onsubmit="return Dashboard.submitNewShipment(event)">
+                <!-- Tracking ID -->
+                <div class="sf-group">
+                    <label class="sf-label">Tracking ID</label>
+                    <input class="sf-input sf-readonly" id="sf-tracking-id" readonly />
+                </div>
+                <!-- Origin -->
+                <div class="sf-group">
+                    <label class="sf-label">Origin City</label>
+                    <div class="sf-autocomplete-wrap">
+                        <input class="sf-input" id="sf-origin" placeholder="Start typing a city…" autocomplete="off" required />
+                        <div class="sf-dropdown" id="sf-origin-dropdown"></div>
+                    </div>
+                </div>
+                <!-- Destination -->
+                <div class="sf-group">
+                    <label class="sf-label">Destination City</label>
+                    <div class="sf-autocomplete-wrap">
+                        <input class="sf-input" id="sf-dest" placeholder="Start typing a city…" autocomplete="off" required />
+                        <div class="sf-dropdown" id="sf-dest-dropdown"></div>
+                    </div>
+                </div>
+                <!-- Cargo Type -->
+                <div class="sf-group">
+                    <label class="sf-label">Cargo Type</label>
+                    <select class="sf-select" id="sf-cargo" required>
+                        <option value="" disabled selected>Select cargo type</option>
+                    </select>
+                </div>
+                <!-- Priority -->
+                <div class="sf-group">
+                    <label class="sf-label">Priority</label>
+                    <select class="sf-select" id="sf-priority" required>
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+                <!-- Shipper -->
+                <div class="sf-group">
+                    <label class="sf-label">Shipper</label>
+                    <select class="sf-select" id="sf-shipper" required>
+                        <option value="" disabled selected>Select shipper</option>
+                    </select>
+                </div>
+                <!-- Receiver -->
+                <div class="sf-group">
+                    <label class="sf-label">Receiver</label>
+                    <select class="sf-select" id="sf-receiver" required>
+                        <option value="" disabled selected>Select receiver</option>
+                    </select>
+                </div>
+                <!-- Weight -->
+                <div class="sf-row">
+                    <div class="sf-group" style="flex:1">
+                        <label class="sf-label">Weight (lbs)</label>
+                        <input class="sf-input" id="sf-weight" type="number" min="500" max="80000" value="15000" required />
+                    </div>
+                    <div class="sf-group" style="flex:1">
+                        <label class="sf-label">Pallet Count</label>
+                        <input class="sf-input" id="sf-pallets" type="number" min="1" max="52" value="10" required />
+                    </div>
+                </div>
+                <!-- Pickup ETA -->
+                <div class="sf-group">
+                    <label class="sf-label">Pickup In (hours)</label>
+                    <select class="sf-select" id="sf-pickup-hours">
+                        <option value="1">1 hour</option>
+                        <option value="2" selected>2 hours</option>
+                        <option value="4">4 hours</option>
+                        <option value="8">8 hours</option>
+                        <option value="24">24 hours</option>
+                    </select>
+                </div>
+                <!-- Submit -->
+                <button type="submit" class="sf-submit" id="sf-submit-btn">
+                    <span class="sf-submit-text">Create Shipment</span>
+                </button>
+                <div id="sf-success" class="sf-success" style="display:none"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ AI Agents Panel ═══ -->
+    <div class="agents-panel" id="agents-panel">
+        <div class="panel-header" style="padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.08)">
+            <span class="panel-title">🤖 AI Agents</span>
+            <button style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:4px 12px;color:#8a94a6;font-size:11px;cursor:pointer" onclick="Dashboard.closeAgentsPanel()">Close</button>
+        </div>
+        <div class="agents-list" id="agents-list">
+            <div class="skeleton" style="height:80px;margin:8px 0"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/map.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

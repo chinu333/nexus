@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS — Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">N</div>
+                <div class="brand-text">
+                    <h1>NEXUS</h1>
+                    <span>Supply Chain Intelligence</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/" class="nav-item">
+                    <span class="nav-icon">📊</span><span>Dashboard</span>
+                </a>
+                <a href="/" class="nav-item">
+                    <span class="nav-icon">📦</span><span>Shipments</span>
+                </a>
+                <a href="/driver" class="nav-item">
+                    <span class="nav-icon">🚛</span><span>Driver App</span>
+                </a>
+                <a href="/analytics" class="nav-item active">
+                    <span class="nav-icon">📈</span><span>Analytics</span>
+                </a>
+                <div class="nav-divider"></div>
+                <div class="nav-item" onclick="NEXUS.toggleNotifPanel()">
+                    <span class="nav-icon">🔔</span><span>Notifications</span>
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <div class="status-dot"></div>
+                    <span>All systems operational</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <div class="breadcrumb">
+                        <span>NEXUS</span> / <span class="current">Analytics</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="user-avatar">OA</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <!-- KPI Summary -->
+                <div class="kpi-grid" id="analytics-kpis">
+                    <div class="kpi-card glass blue">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Total Shipments</span>
+                            <div class="kpi-icon">📦</div>
+                        </div>
+                        <div class="kpi-value" id="a-total">—</div>
+                    </div>
+                    <div class="kpi-card glass green">
+                        <div class="kpi-header">
+                            <span class="kpi-label">On-Time Rate</span>
+                            <div class="kpi-icon">✅</div>
+                        </div>
+                        <div class="kpi-value" id="a-ontime">—</div>
+                    </div>
+                    <div class="kpi-card glass cyan">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Avg Progress</span>
+                            <div class="kpi-icon">📈</div>
+                        </div>
+                        <div class="kpi-value" id="a-progress">—</div>
+                    </div>
+                    <div class="kpi-card glass purple">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Total Distance</span>
+                            <div class="kpi-icon">🛣️</div>
+                        </div>
+                        <div class="kpi-value" id="a-distance">—</div>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="analytics-grid">
+                    <div class="chart-container glass">
+                        <div class="chart-title">Shipment Status Breakdown</div>
+                        <canvas id="chart-status"></canvas>
+                    </div>
+                    <div class="chart-container glass">
+                        <div class="chart-title">Priority Distribution</div>
+                        <canvas id="chart-priority"></canvas>
+                    </div>
+                    <div class="chart-container glass">
+                        <div class="chart-title">Hourly Activity Trend</div>
+                        <canvas id="chart-hourly"></canvas>
+                    </div>
+                    <div class="chart-container glass">
+                        <div class="chart-title">Cargo Type Distribution</div>
+                        <canvas id="chart-cargo"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        // Chart.js global config for dark theme
+        Chart.defaults.color = '#8a94a6';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+        Chart.defaults.font.family = 'Inter';
+
+        async function loadAnalytics() {
+            const [kpis, status, priority, hourly, cargo] = await Promise.all([
+                NEXUS.api('/dashboard/kpis'),
+                NEXUS.api('/dashboard/status-breakdown'),
+                NEXUS.api('/dashboard/priority-breakdown'),
+                NEXUS.api('/dashboard/hourly-trend'),
+                NEXUS.api('/dashboard/cargo-distribution'),
+            ]);
+
+            // KPIs
+            if (kpis) {
+                document.getElementById('a-total').textContent = kpis.total_shipments;
+                document.getElementById('a-ontime').textContent = kpis.on_time_rate + '%';
+                document.getElementById('a-progress').textContent = kpis.avg_progress + '%';
+                document.getElementById('a-distance').textContent = NEXUS.utils.numberFmt(kpis.total_miles) + ' mi';
+            }
+
+            // Status Doughnut
+            if (status) {
+                const statusColors = {
+                    in_transit: '#00b4d8', delivered: '#00e676', delayed: '#ffab00',
+                    exception: '#ff5252', scheduled: '#5a6478', picked_up: '#00f5d4'
+                };
+                new Chart(document.getElementById('chart-status'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: status.map(s => NEXUS.utils.statusLabel(s.status)),
+                        datasets: [{
+                            data: status.map(s => s.count),
+                            backgroundColor: status.map(s => statusColors[s.status] || '#5a6478'),
+                            borderWidth: 0,
+                            hoverOffset: 8,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        cutout: '65%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10 } },
+                        },
+                    },
+                });
+            }
+
+            // Priority Bar
+            if (priority) {
+                const priColors = { low: '#5a6478', medium: '#00b4d8', high: '#ffab00', critical: '#ff5252' };
+                new Chart(document.getElementById('chart-priority'), {
+                    type: 'bar',
+                    data: {
+                        labels: priority.map(p => p.priority?.toUpperCase()),
+                        datasets: [{
+                            label: 'Shipments',
+                            data: priority.map(p => p.count),
+                            backgroundColor: priority.map(p => priColors[p.priority] || '#5a6478'),
+                            borderRadius: 8,
+                            barThickness: 40,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+                            x: { grid: { display: false } },
+                        },
+                    },
+                });
+            }
+
+            // Hourly Line
+            if (hourly) {
+                new Chart(document.getElementById('chart-hourly'), {
+                    type: 'line',
+                    data: {
+                        labels: hourly.map(h => h.hour),
+                        datasets: [
+                            {
+                                label: 'Deliveries',
+                                data: hourly.map(h => h.deliveries),
+                                borderColor: '#00e676',
+                                backgroundColor: 'rgba(0,230,118,0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 2,
+                            },
+                            {
+                                label: 'Pickups',
+                                data: hourly.map(h => h.pickups),
+                                borderColor: '#00b4d8',
+                                backgroundColor: 'rgba(0,180,216,0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 2,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } },
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' } },
+                            x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+                        },
+                    },
+                });
+            }
+
+            // Cargo Polar
+            if (cargo) {
+                const colors = ['#00b4d8','#00f5d4','#7b2ff7','#e040fb','#ffab00','#00e676','#ff5252','#40c4ff'];
+                new Chart(document.getElementById('chart-cargo'), {
+                    type: 'polarArea',
+                    data: {
+                        labels: cargo.map(c => c.cargo),
+                        datasets: [{
+                            data: cargo.map(c => c.count),
+                            backgroundColor: cargo.map((_, i) => colors[i % colors.length] + '40'),
+                            borderColor: cargo.map((_, i) => colors[i % colors.length]),
+                            borderWidth: 1,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyleWidth: 10, font: { size: 10 } } },
+                        },
+                        scales: {
+                            r: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { display: false } },
+                        },
+                    },
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadAnalytics);
+    </script>
+</body>
+</html>
