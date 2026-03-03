@@ -167,3 +167,107 @@ class DashboardAgent(BaseAgent):
             return [{"cargo": c, "count": n} for c, n in dist]
         finally:
             session.close()
+
+    def generate_shift_briefing(self) -> dict:
+        """Generate an AI-powered shift briefing summarizing fleet status, risks, and priorities."""
+        from services.azure_openai_service import chat_completion
+
+        kpis = self.get_kpis()
+        status_breakdown = self.get_status_breakdown()
+        priority_breakdown = self.get_priority_breakdown()
+
+        # Gather delayed and exception shipments for detail
+        session = Session()
+        try:
+            problem_shipments = session.query(Shipment).filter(
+                Shipment.status.in_(["delayed", "exception"])
+            ).all()
+            problems = [{
+                "tracking_id": s.tracking_id,
+                "status": s.status,
+                "priority": s.priority,
+                "origin": f"{s.origin_city}, {s.origin_state}",
+                "destination": f"{s.dest_city}, {s.dest_state}",
+                "progress_pct": s.progress_pct,
+                "cargo_type": s.cargo_type,
+                "driver": s.driver.name if s.driver else "Unassigned",
+                "estimated_delivery": s.estimated_delivery.isoformat() if s.estimated_delivery else None,
+            } for s in problem_shipments]
+
+            # High-priority shipments currently in transit
+            high_priority = session.query(Shipment).filter(
+                Shipment.status.in_(["in_transit", "picked_up"]),
+                Shipment.priority.in_(["high", "critical"])
+            ).all()
+            priority_watch = [{
+                "tracking_id": s.tracking_id,
+                "priority": s.priority,
+                "origin": f"{s.origin_city}, {s.origin_state}",
+                "destination": f"{s.dest_city}, {s.dest_state}",
+                "progress_pct": s.progress_pct,
+                "cargo_type": s.cargo_type,
+            } for s in high_priority]
+
+            # Recent unacknowledged alerts
+            unread_alerts = session.query(Notification).filter_by(
+                acknowledged=False
+            ).order_by(Notification.created_at.desc()).limit(10).all()
+            alerts_summary = [{
+                "title": n.title,
+                "severity": n.severity,
+                "type": n.type,
+                "shipment_id": n.shipment_id,
+                "message": n.message,
+            } for n in unread_alerts]
+        finally:
+            session.close()
+
+        context = {
+            "kpis": kpis,
+            "status_breakdown": status_breakdown,
+            "priority_breakdown": priority_breakdown,
+            "problem_shipments": problems,
+            "high_priority_in_transit": priority_watch,
+            "unread_alerts": alerts_summary,
+        }
+
+        messages = [
+            {"role": "system", "content": (
+                "You are the NEXUS Shift Briefing AI — a supply chain intelligence analyst. "
+                "Generate a concise, actionable shift handoff briefing for the incoming operations team.\n\n"
+                "Return a JSON object with these exact keys:\n"
+                '- "headline": A bold 1-line summary of fleet health (max 15 words)\n'
+                '- "overall_status": One of "green", "yellow", "red" based on fleet health\n'
+                '- "summary": 2-3 sentence executive overview of the current state\n'
+                '- "critical_actions": Array of 1-4 strings — urgent items requiring immediate attention\n'
+                '- "risk_watch": Array of 1-3 strings — things to monitor this shift\n'
+                '- "high_priority_shipments": Array of objects with {tracking_id, note} for shipments needing attention\n'
+                '- "performance_note": 1 sentence on delivery performance trends\n'
+                '- "driver_note": 1 sentence on driver fleet utilization\n'
+                "Return ONLY valid JSON, no markdown fences."
+            )},
+            {"role": "user", "content": f"Generate the shift briefing from this data:\n{json.dumps(context, default=str)}"}
+        ]
+
+        ai_text = chat_completion(messages, temperature=0.3, max_tokens=800)
+
+        try:
+            briefing = json.loads(ai_text)
+        except json.JSONDecodeError:
+            briefing = {
+                "headline": "Fleet Status Update Available",
+                "overall_status": "yellow",
+                "summary": ai_text,
+                "critical_actions": [],
+                "risk_watch": [],
+                "high_priority_shipments": [],
+                "performance_note": "Unable to parse detailed briefing.",
+                "driver_note": "Check driver dashboard for details.",
+            }
+
+        return {
+            "agent": self.NAME,
+            "briefing": briefing,
+            "generated_at": datetime.utcnow().isoformat(),
+            "kpis": kpis,
+        }

@@ -188,6 +188,14 @@ def acknowledge_notification(notif_id):
     return jsonify({"success": ok})
 
 
+@api.route("/notifications/triage")
+def notification_triage():
+    """AI-powered notification triage — group, prioritize, and summarize alerts."""
+    orch = _get_orchestrator()
+    agent = orch.get_agent("notification")
+    return jsonify(agent.triage_notifications())
+
+
 # ── Dashboard / Analytics ────────────────────────────────────────────────────
 
 @api.route("/dashboard/kpis")
@@ -237,6 +245,14 @@ def cargo_distribution():
     orch = _get_orchestrator()
     agent = orch.get_agent("dashboard")
     return jsonify(agent.get_cargo_distribution())
+
+
+@api.route("/dashboard/shift-briefing")
+def shift_briefing():
+    """AI-powered shift briefing — fleet summary, risks, priorities."""
+    orch = _get_orchestrator()
+    agent = orch.get_agent("dashboard")
+    return jsonify(agent.generate_shift_briefing())
 
 
 # ── Weather (Azure Maps) ────────────────────────────────────────────────────────

@@ -53,6 +53,10 @@ markmap:
 - Priority-based escalation
 - Delay / Exception / Weather warnings
 - Event-driven (EventBus pub/sub)
+- 🤖 **AI Notification Triage** ★ NEW
+  - ☁️ **Azure OpenAI** (GPT-4.1)
+  - Groups unread alerts by severity
+  - Prioritized recommended actions
 
 ### 📊 Dashboard Agent
 - KPI aggregation
@@ -60,12 +64,19 @@ markmap:
 - Status & priority breakdowns
 - Cargo distribution
 - Hourly trend data
+- 📋 **AI Shift Briefing** ★ NEW
+  - ☁️ **Azure OpenAI** (GPT-4.1)
+  - Critical actions & risk watch
+  - High-priority shipment summary
+  - Performance & driver notes
 
 ## ☁️ Azure Services
 - **Azure OpenAI** → GPT-4.1
   - AI Chat responses
   - Route risk analysis
   - Intent classification
+  - Shift Briefing generation ★ NEW
+  - Notification Triage ★ NEW
 - **Azure Maps**
   - Route directions & distance
   - Real-time weather (current + along route)

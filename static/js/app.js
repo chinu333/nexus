@@ -104,6 +104,14 @@ const NEXUS = {
         return this.api(`/notifications/${id}/acknowledge`, { method: 'POST' });
     },
 
+    async getShiftBriefing() {
+        return this.api('/dashboard/shift-briefing');
+    },
+
+    async getNotificationTriage() {
+        return this.api('/notifications/triage');
+    },
+
     async askAgent(query, context = {}) {
         return this.api('/agents/query', {
             method: 'POST',
@@ -140,6 +148,7 @@ const NEXUS = {
                     Dashboard.closeAgentsPanel();
                     Dashboard.closeRoutePlanner();
                     Dashboard.closeSettingsPanel();
+                    Dashboard.closeShiftBriefing();
                 }
             }
         });

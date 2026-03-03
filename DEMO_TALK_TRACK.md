@@ -1,7 +1,7 @@
 # NEXUS — Demo Talk Track & Flow
 
 > **Audience:** Senior leadership  
-> **Duration:** 15–20 minutes  
+> **Duration:** 18–24 minutes  
 > **Tone:** Executive-friendly, use business language, minimize jargon  
 > **Pre-requisites:** Application running at `http://localhost:5000`
 
@@ -29,22 +29,28 @@
 │  2. CONTROL TOWER DASHBOARD (5 min)                          │
 │     KPIs → Map → Shipment list → Detail drill-down           │
 ├──────────────────────────────────────────────────────────────┤
-│  3. AI-POWERED INTELLIGENCE (3 min)                          │
+│  3. AI SHIFT BRIEFING (2 min)  ★ NEW                          │
+│     One-click AI-generated shift handoff summary             │
+├──────────────────────────────────────────────────────────────┤
+│  4. AI-POWERED INTELLIGENCE (3 min)                          │
 │     Ask the AI agent natural language questions               │
 ├──────────────────────────────────────────────────────────────┤
-│  4. LIVE WEATHER (2 min)                                     │
+│  5. LIVE WEATHER (2 min)                                     │
 │     Real-time Azure Maps weather on route                    │
 ├──────────────────────────────────────────────────────────────┤
-│  5. AI ROUTE PLANNER (3 min)  ★ NEW                          │
+│  6. AI ROUTE PLANNER (3 min)                                 │
 │     Route Planner → Select shipment → AI analysis            │
 ├──────────────────────────────────────────────────────────────┤
-│  6. DRIVER CO-PILOT (3 min)                                  │
+│  7. AI NOTIFICATION TRIAGE (2 min)  ★ NEW                     │
+│     AI groups & prioritizes unread alerts                    │
+├──────────────────────────────────────────────────────────────┤
+│  8. DRIVER CO-PILOT (3 min)                                  │
 │     Mobile view → Voice commands → Quick actions             │
 ├──────────────────────────────────────────────────────────────┤
-│  7. ANALYTICS (2 min)                                        │
+│  9. ANALYTICS (2 min)                                        │
 │     Status charts, trends, cargo distribution                │
 ├──────────────────────────────────────────────────────────────┤
-│  8. ARCHITECTURE & CLOSE (3 min)                             │
+│ 10. ARCHITECTURE & CLOSE (3 min)                             │
 │     Multi-agent architecture, Azure services, next steps     │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -139,7 +145,47 @@
 
 ---
 
-### 3. AI-POWERED INTELLIGENCE (3 min)
+### 3. AI SHIFT BRIEFING — Start-of-Shift Intelligence (2 min) ★ NEW
+
+> **[Screen: Dashboard — click 📋 button in the header OR "📋 Shift Briefing" in the sidebar]**
+
+**Say:**
+
+> *"Before we dive into individual shipments, let me show you a brand-new capability — the AI Shift Briefing. In any operations center, shift handoffs are critical. Information gets lost, priorities get missed, and the incoming team spends the first 30 minutes just figuring out where things stand."*
+
+**Click the 📋 button in the header (or the sidebar item). The Shift Briefing panel slides in from the right.**
+
+> *"NEXUS can generate a complete shift briefing with one click. Watch this."*
+
+**Click the "Generate Briefing" button. Wait for the response (2-3 seconds).**
+
+> *"Behind the scenes, the Dashboard Agent just gathered every operational metric — fleet KPIs, all delayed and exception shipments, high-priority in-transit loads, and unread alert counts — then sent that entire operational snapshot to Azure OpenAI with a structured prompt."*
+
+**Walk through the briefing card top to bottom:**
+
+> *"The result is a structured shift briefing:*
+>
+> *At the top — a headline and overall status badge (green for stable, yellow for caution, red for critical). This tells the incoming shift lead exactly where things stand in one glance.*
+>
+> *Critical Actions — these are the items that need immediate attention. The AI has analyzed all the data and prioritized what matters most right now.*
+>
+> *Risk Watch — emerging risks that aren't critical yet but need monitoring. This is the kind of proactive intelligence that prevents problems before they escalate.*
+>
+> *High-Priority Shipments — a table of the most important loads with their status and what specifically needs attention for each one.*
+>
+> *And finally, Performance Notes and Driver Notes — the AI summarizes fleet performance and any driver-related items for the incoming team."*
+
+**Pause for impact.**
+
+> *"This replaces a manual process that typically takes 20-30 minutes of reading logs and checking screens. Now it's one click and five seconds. And because it's generated fresh each time, it always reflects the current state of operations."*
+
+**Press Escape or click away to close the panel.**
+
+**Transition:** *"Now let me show you how the AI handles conversational questions..."*
+
+---
+
+### 4. AI-POWERED INTELLIGENCE (3 min)
 
 > **[Still on the detail panel — scroll down to the "Ask NEXUS AI" section]**
 
@@ -175,7 +221,7 @@ Are there any other shipments at risk right now?
 
 ---
 
-### 4. LIVE WEATHER — Azure Maps Integration (2 min)
+### 5. LIVE WEATHER — Azure Maps Integration (2 min)
 
 > **[Scroll up in the detail panel to the "Live Weather" section]**
 
@@ -195,7 +241,7 @@ Are there any other shipments at risk right now?
 
 ---
 
-### 5. AI ROUTE PLANNER — Azure OpenAI Route Intelligence (3 min)
+### 6. AI ROUTE PLANNER — Azure OpenAI Route Intelligence (3 min)
 
 > **[Close the detail panel. Click "Route Planner" in the left sidebar]**
 
@@ -261,7 +307,39 @@ Are there any other shipments at risk right now?
 
 ---
 
-### 6. DRIVER CO-PILOT — Voice & Mobile (3 min)
+### 7. AI NOTIFICATION TRIAGE — Intelligent Alert Management (2 min) ★ NEW
+
+> **[Screen: Dashboard — click the 🔔 notification bell to open the notification panel]**
+
+**Say:**
+
+> *"In a busy operations center, alerts pile up fast. A typical shift might see dozens of notifications — weather warnings, delay alerts, status changes, exceptions. The question is: which ones actually need your attention right now?"*
+
+**Point to the notification list:**
+
+> *"Here are our unread notifications. Now watch what happens when I click the AI Triage button."*
+
+**Click the "🤖 AI Triage" button at the top of the notification panel. Wait for the response (2-3 seconds).**
+
+> *"The Notification Agent just gathered all unread alerts and sent them to Azure OpenAI for intelligent triage. The AI analyzed every notification, grouped them by severity, identified patterns, and produced a prioritized action plan."*
+
+**Walk through the triage results:**
+
+> *"At the top — severity counts with color-coded badges. You can instantly see how many critical, warning, and informational items you're dealing with.*
+>
+> *Below that — the AI has grouped related alerts together. Instead of reading through 30 individual notifications, you see them organized: 'there are 4 weather-related delays on I-95 corridor' or '3 temperature excursions on pharmaceutical shipments.'*
+>
+> *And at the bottom — numbered Recommended Actions. The AI has turned a wall of alerts into a clear to-do list: handle the critical items first, then the warnings, then the informational items."*
+
+**Pause for impact.**
+
+> *"This is the difference between drowning in alerts and having an intelligent assistant that tells you exactly where to focus. For a shift lead managing 50 shipments, this is transformational."*
+
+**Transition:** *"Now let me show you the driver's perspective..."*
+
+---
+
+### 8. DRIVER CO-PILOT — Voice & Mobile (3 min)
 
 > **[Switch to the Driver tab: `http://localhost:5000/driver`]**
 
@@ -309,7 +387,7 @@ Are there any other shipments at risk right now?
 
 ---
 
-### 7. ANALYTICS — Data-Driven Insights (2 min)
+### 9. ANALYTICS — Data-Driven Insights (2 min)
 
 > **[Switch to Analytics tab: `http://localhost:5000/analytics`]**
 
@@ -335,7 +413,7 @@ Are there any other shipments at risk right now?
 
 ---
 
-### 8. ARCHITECTURE & CLOSING (3 min)
+### 10. ARCHITECTURE & CLOSING (3 min)
 
 > **[Optional: show README.md architecture diagram or a slide]**
 
@@ -350,8 +428,8 @@ Are there any other shipments at risk right now?
 | **Shipment Tracking** | Real-time visibility, ETA prediction, delay detection |
 | **Driver Voice** | Hands-free interaction, intent classification, natural language responses |
 | **Route Optimization** | Route planning, traffic/weather awareness, alternate routes |
-| **Notification** | Proactive alerts, exception escalation, acknowledgment tracking |
-| **Dashboard** | KPI aggregation, fleet analytics, trend analysis |
+| **Notification** | Proactive alerts, exception escalation, **AI triage of unread alerts** ★ |
+| **Dashboard** | KPI aggregation, fleet analytics, **AI shift briefing generation** ★ |
 
 > *"An Agent Orchestrator sits on top and routes every query to the right agent — like an AI dispatcher."*
 
@@ -385,23 +463,28 @@ Are there any other shipments at risk right now?
 | 2 | Click "Delayed" filter on map | Filtered fleet view |
 | 3 | Click "All" filter | Reset view |
 | 4 | Search "SHP" in search box | Live search filtering |
-| 5 | Click a shipment (in-transit, ~50%) | Detail panel slides in |
-| 6 | Walk through detail sections | Route → Info → Driver → Vehicle |
-| 7 | Show weather section | Live Azure Maps weather |
-| 8 | Scroll to AI Chat, type "Why is this delayed?" | AI agent response |
-| 9 | Type "What's the ETA?" | Route optimization response |
-| 10 | Type "Any shipments at risk?" | Dashboard agent response |
-| 11 | Close detail panel, click "Route Planner" in sidebar | Route Planner panel slides in |
-| 12 | Click a shipment in the list | Route renders on map |
-| 13 | Click "✦ Analyze with Azure OpenAI" button | AI route analysis card with risk, weather, recommendations |
-| 14 | Walk through AI analysis sections | Risk level → Metrics → Weather → Tips → Alternatives |
-| 15 | Switch to `/driver` tab | Mobile driver interface |
-| 16 | Click 🎤, say "What's my next stop?" | Voice interaction |
-| 17 | Click "☁️ Weather" quick action | Weather via Azure Maps |
-| 18 | Click "🚛 In Transit" status button | Status change + notification |
-| 19 | Switch to `/analytics` tab | Charts and KPIs |
-| 20 | Walk through 4 charts | Status, priority, trend, cargo |
-| 21 | Close with architecture summary | Multi-agent + Azure stack |
+| 5 | Click 📋 in header (or sidebar "Shift Briefing") | Shift Briefing panel slides in ★ NEW |
+| 6 | Click "Generate Briefing" button | AI shift summary with actions, risks, priorities ★ NEW |
+| 7 | Press Escape to close briefing panel | Panel closes |
+| 8 | Click a shipment (in-transit, ~50%) | Detail panel slides in |
+| 9 | Walk through detail sections | Route → Info → Driver → Vehicle |
+| 10 | Show weather section | Live Azure Maps weather |
+| 11 | Scroll to AI Chat, type "Why is this delayed?" | AI agent response |
+| 12 | Type "What's the ETA?" | Route optimization response |
+| 13 | Type "Any shipments at risk?" | Dashboard agent response |
+| 14 | Close detail panel, click "Route Planner" in sidebar | Route Planner panel slides in |
+| 15 | Click a shipment in the list | Route renders on map |
+| 16 | Click "✦ Analyze with Azure OpenAI" button | AI route analysis card with risk, weather, recommendations |
+| 17 | Walk through AI analysis sections | Risk level → Metrics → Weather → Tips → Alternatives |
+| 18 | Click 🔔 notification bell in header | Notification panel slides open |
+| 19 | Click "🤖 AI Triage" button | AI groups alerts by severity with recommended actions ★ NEW |
+| 20 | Switch to `/driver` tab | Mobile driver interface |
+| 21 | Click 🎤, say "What's my next stop?" | Voice interaction |
+| 22 | Click "☁️ Weather" quick action | Weather via Azure Maps |
+| 23 | Click "🚛 In Transit" status button | Status change + notification |
+| 24 | Switch to `/analytics` tab | Charts and KPIs |
+| 25 | Walk through 4 charts | Status, priority, trend, cargo |
+| 26 | Close with architecture summary | Multi-agent + Azure stack |
 
 ---
 
@@ -419,17 +502,21 @@ Are there any other shipments at risk right now?
 | *"Why not use LangChain or LangGraph?"* | "By design. For a fixed set of five agents with well-defined domains, a custom approach gives us full transparency, sub-millisecond routing with zero token cost, and no framework dependencies. If the project grows to need dynamic tool discovery or complex execution graphs, we can layer in a framework then — but right now, simplicity wins." |
 | *"How are the fuel and CO₂ numbers calculated?"* | "We pass the remaining distance to Azure OpenAI along with EPA constants — 6.5 mpg for trucks and 22.4 lbs CO₂ per gallon of diesel. The LLM does the math but can also factor in terrain, headwinds, and cargo weight. The ETA uses Azure Maps' truck routing with a delay factor from a traffic × weather matrix." |
 | *"Are the alternate routes real?"* | "Yes — when Azure Maps is enabled, we call the Route Directions API with `maxAlternatives=2` and `travelMode=truck`. That returns real road-level alternate paths with actual distance, travel time, and traffic delay. When Azure Maps is unavailable, we fall back to synthetic variations so the demo always works." |
+| *"How does the Shift Briefing work?"* | "The Dashboard Agent gathers all operational data — KPIs, delayed shipments, high-priority loads, alert counts — and sends a structured prompt to Azure OpenAI. The LLM returns a JSON document with a headline, critical actions, risk watch items, and priority shipments. It takes about 3 seconds and replaces a 20-minute manual handoff process." |
+| *"What about the notification triage?"* | "Same approach — the Notification Agent collects all unread alerts and sends them to Azure OpenAI in a single prompt. The AI groups them by severity, identifies patterns across related alerts, and produces a prioritized action list. It turns 30+ individual notifications into a clear, ranked to-do list." |
 
 ---
 
 ## Pro Tips for a Great Demo
 
 1. **Start with the dashboard in full screen** — the glassmorphism design makes a strong first impression
-2. **Pick a shipment around 40-60% progress** — gives the best visual on the route progress bar
-3. **Use the AI chat at least 3 times** — show different agents being invoked
-4. **Weather section is a crowd-pleaser** — point out it's live data from Azure Maps
-5. **AI Route Planner is the showstopper** — the loading animation + rich analysis card demonstrates Azure OpenAI in action on real route data
-6. **Voice demo is high-impact** — even if it doesn't recognize perfectly, the flow is impressive
-6. **Don't rush the detail panel** — it has the most information density; let the audience absorb
-7. **End on architecture** — leadership wants to know it's built on enterprise-grade Azure services
-8. **Have the README.md open** as a backup if someone asks about project structure or tech stack
+2. **Open Shift Briefing early** — it sets the operational context and shows AI value immediately ★ NEW
+3. **Pick a shipment around 40-60% progress** — gives the best visual on the route progress bar
+4. **Use the AI chat at least 3 times** — show different agents being invoked
+5. **Weather section is a crowd-pleaser** — point out it's live data from Azure Maps
+6. **AI Route Planner is the showstopper** — the loading animation + rich analysis card demonstrates Azure OpenAI in action on real route data
+7. **Show AI Triage when notifications are piled up** — the before/after contrast of raw alerts vs. triaged summary is compelling ★ NEW
+8. **Voice demo is high-impact** — even if it doesn't recognize perfectly, the flow is impressive
+9. **Don't rush the detail panel** — it has the most information density; let the audience absorb
+10. **End on architecture** — leadership wants to know it's built on enterprise-grade Azure services
+11. **Have the README.md open** as a backup if someone asks about project structure or tech stack

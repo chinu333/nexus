@@ -146,3 +146,73 @@ class NotificationAgent(BaseAgent):
                                  f"🚨 Emergency — {ship_id}",
                                  f"Driver emergency: {text}. Immediate dispatch response required.",
                                  "all")
+
+    def triage_notifications(self, limit: int = 50) -> dict:
+        """Use AI to prioritize, group, and summarize unread notifications."""
+        from services.azure_openai_service import chat_completion
+
+        session = Session()
+        try:
+            unread = session.query(Notification).filter_by(
+                acknowledged=False
+            ).order_by(Notification.created_at.desc()).limit(limit).all()
+            notif_list = [n.to_dict() for n in unread]
+        finally:
+            session.close()
+
+        if not notif_list:
+            return {
+                "agent": self.NAME,
+                "triage": {
+                    "headline": "All clear — no unread notifications",
+                    "total_unread": 0,
+                    "critical_count": 0,
+                    "warning_count": 0,
+                    "info_count": 0,
+                    "summary": "You have no unread notifications. All systems are operating normally.",
+                    "groups": [],
+                    "recommended_actions": [],
+                },
+                "generated_at": datetime.utcnow().isoformat(),
+            }
+
+        messages = [
+            {"role": "system", "content": (
+                "You are the NEXUS Notification Triage AI — an intelligent alert analyst for a supply chain platform.\n\n"
+                "Analyze the provided unread notifications. Group them by theme, prioritize them, and produce "
+                "a clear, actionable summary for the dispatcher.\n\n"
+                "Return a JSON object with these exact keys:\n"
+                '- "headline": A 1-line summary of the alert landscape (max 15 words)\n'
+                '- "total_unread": Total number of unread notifications\n'
+                '- "critical_count": Number of critical severity notifications\n'
+                '- "warning_count": Number of warning severity notifications\n'
+                '- "info_count": Number of info severity notifications\n'
+                '- "summary": 2-3 sentence plain-English overview of what needs attention\n'
+                '- "groups": Array of objects with {"label": group name, "count": number, "severity": highest severity in group, "details": 1-sentence description}\n'
+                '- "recommended_actions": Array of 1-4 prioritized action strings the dispatcher should take right now\n'
+                "Return ONLY valid JSON, no markdown fences."
+            )},
+            {"role": "user", "content": f"Triage these {len(notif_list)} unread notifications:\n{json.dumps(notif_list, default=str)}"}
+        ]
+
+        ai_text = chat_completion(messages, temperature=0.2, max_tokens=800)
+
+        try:
+            triage = json.loads(ai_text)
+        except json.JSONDecodeError:
+            triage = {
+                "headline": f"{len(notif_list)} unread notifications need review",
+                "total_unread": len(notif_list),
+                "critical_count": sum(1 for n in notif_list if n.get("severity") == "critical"),
+                "warning_count": sum(1 for n in notif_list if n.get("severity") == "warning"),
+                "info_count": sum(1 for n in notif_list if n.get("severity") == "info"),
+                "summary": ai_text,
+                "groups": [],
+                "recommended_actions": [],
+            }
+
+        return {
+            "agent": self.NAME,
+            "triage": triage,
+            "generated_at": datetime.utcnow().isoformat(),
+        }

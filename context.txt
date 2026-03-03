@@ -1,0 +1,669 @@
+════════════════════════════════════════════════════════════════════════
+ NEXUS — Supply Chain Intelligence Platform — Project Context
+════════════════════════════════════════════════════════════════════════
+ Last updated: 2026-03-03 (v2 — added Shift Briefing & Notification Triage)
+════════════════════════════════════════════════════════════════════════
+
+1. PROJECT OVERVIEW
+────────────────────────────────────────────────────────────────────────
+NEXUS is a real-time supply chain intelligence platform built as a
+full-stack Python/Flask web application. It uses a multi-agent AI
+architecture to provide shipment tracking, route optimization, driver
+voice co-pilot, notification management, and control-tower analytics.
+The platform integrates with Azure AI services (OpenAI, Maps, Speech,
+AI Search) and falls back to local mock data when Azure services are
+unavailable.
+
+2. TECH STACK
+────────────────────────────────────────────────────────────────────────
+Backend:
+  - Python 3.10+
+  - Flask 3.x (web framework)
+  - Flask-SocketIO (WebSocket for real-time push)
+  - Flask-CORS
+  - SQLAlchemy 2.x (ORM)
+  - SQLite (database, file: nexus.db)
+  - Eventlet (async worker for Socket.IO)
+  - python-dotenv (env config)
+  - Faker (mock data generation)
+  - geopy, numpy (distance/geo utilities)
+
+Azure SDK & Services:
+  - azure-identity (DefaultAzureCredential, ManagedIdentityCredential)
+  - openai (Azure OpenAI client — chat completions)
+  - azure-search-documents (Azure AI Search — RAG)
+  - azure-cognitiveservices-speech (Azure Speech — STT/TTS)
+  - Azure Maps REST API (routing, weather, geocoding — via requests)
+
+Frontend:
+  - Vanilla JavaScript (no framework)
+  - Leaflet.js 1.9 (interactive maps)
+  - Chart.js 4.x (analytics charts)
+  - Socket.IO client 4.7 (real-time events)
+  - Custom CSS (dark theme, glass-morphism, CSS variables)
+  - Web Speech API (browser-native STT/TTS fallback)
+  - Google Fonts: Inter, JetBrains Mono
+
+Deployment:
+  - Docker / Docker Compose
+  - Dockerfile: python:3.12-slim, multi-stage build
+  - Health check via /api/dashboard/kpis
+  - Designed for Azure Container Apps (managed identity support)
+
+3. FILE STRUCTURE
+────────────────────────────────────────────────────────────────────────
+nexus/
+├── app.py                        # Flask app entry point, Socket.IO events, page routes
+├── config.py                     # Centralized config from .env, Azure credential helper
+├── requirements.txt              # Python dependencies
+├── Dockerfile                    # Container build (python:3.12-slim)
+├── docker-compose.yml            # Single-service compose
+├── .env                          # Environment variables (secrets, endpoints, feature flags)
+├── .env.sample                   # Template with empty values
+├── .gitignore                    # Ignores .env, nexus/ venv, __pycache__, etc.
+│
+├── agents/                       # AI Agent layer
+│   ├── __init__.py
+│   ├── base_agent.py             # BaseAgent — abstract base with event-bus pub/sub
+│   ├── orchestrator.py           # AgentOrchestrator — routes queries to agents
+│   ├── shipment_tracking.py      # ShipmentTrackingAgent — tracking, ETA prediction, delay detection
+│   ├── route_optimization.py     # RouteOptimizationAgent — routing, weather, AI analysis
+│   ├── driver_voice.py           # DriverVoiceAgent — voice pipeline, intent classification
+│   ├── notification.py           # NotificationAgent — alerts, escalation, event-driven notifications
+│   └── dashboard_agent.py        # DashboardAgent — KPIs, fleet positions, analytics data
+│
+├── api/
+│   ├── __init__.py
+│   └── routes.py                 # REST API endpoints (Blueprint at /api)
+│
+├── database/
+│   ├── __init__.py
+│   ├── models.py                 # SQLAlchemy models (Driver, Vehicle, Shipment, Checkpoint, etc.)
+│   └── seed_data.py              # Mock data seeder — 30 drivers, 20 vehicles, 50 shipments
+│
+├── services/                     # Azure service wrappers
+│   ├── __init__.py
+│   ├── azure_openai_service.py   # Azure OpenAI chat completions + mock fallback
+│   ├── azure_maps_service.py     # Azure Maps routing, weather, geocoding + local fallbacks
+│   ├── azure_search_service.py   # Azure AI Search RAG + local SQLite fallback
+│   ├── azure_speech_service.py   # Azure Speech STT/TTS + intent classification
+│   └── event_bus.py              # In-process pub/sub event bus (thread-safe)
+│
+├── static/
+│   ├── css/style.css             # Full app styling (dark theme, glassmorphism)
+│   └── js/
+│       ├── app.js                # NEXUS global — API helpers, Socket.IO, notifications, AI chat
+│       ├── dashboard.js          # Dashboard logic — KPIs, shipment list, detail panel, route planner
+│       ├── map.js                # NexusMap — Leaflet fleet map, routes, markers, weather overlay
+│       └── voice.js              # Voice — Web Speech API recording, TTS, command processing
+│
+└── templates/
+    ├── dashboard.html            # Control Tower — map, KPIs, shipment list, AI chat, route planner
+    ├── driver.html               # Driver Co-Pilot — voice commands, quick actions, status updates
+    └── analytics.html            # Analytics page — charts (status, priority, hourly, cargo)
+
+4. CONFIGURATION & ENVIRONMENT VARIABLES
+────────────────────────────────────────────────────────────────────────
+All config is in config.py (Config class) loaded from .env via python-dotenv.
+
+Azure OpenAI:
+  AZURE_OPENAI_ENDPOINT            — Azure OpenAI resource endpoint
+  AZURE_OPENAI_DEPLOYMENT          — Model deployment name (default: gpt-4o)
+  AZURE_OPENAI_API_VERSION         — API version (default: 2024-12-01-preview)
+
+Azure AI Search:
+  AZURE_SEARCH_ENDPOINT            — Search service endpoint
+  AZURE_SEARCH_INDEX_NAME          — Index name (default: nexus-supply-chain)
+
+Azure Maps:
+  AZURE_MAPS_SUBSCRIPTION_KEY      — Subscription key for Maps API
+  AZURE_MAPS_CLIENT_ID             — Client ID for token-based auth
+
+Azure Speech:
+  AZURE_SPEECH_REGION              — Region (default: eastus)
+
+Azure Identity:
+  AZURE_MANAGED_IDENTITY_CLIENT_ID — Optional: user-assigned managed identity
+
+Application:
+  FLASK_SECRET_KEY                 — Flask session secret
+  FLASK_ENV                        — development | production
+  FLASK_DEBUG                      — 0 | 1
+  DATABASE_URL                     — SQLAlchemy DB URL (default: sqlite:///nexus.db)
+
+Feature Flags:
+  ENABLE_AZURE_OPENAI              — true/false — enables Azure OpenAI (false → mock responses)
+  ENABLE_AZURE_SEARCH              — true/false — enables Azure AI Search (false → local SQLite search)
+  ENABLE_AZURE_MAPS                — true/false — enables Azure Maps (false → local distance estimates)
+  ENABLE_AZURE_SPEECH              — true/false — enables Azure Speech (false → Web Speech API fallback)
+  USE_MOCK_DATA                    — true/false — general mock data flag
+
+5. AUTHENTICATION & AZURE IDENTITY
+────────────────────────────────────────────────────────────────────────
+NEXUS uses ROLE-BASED authentication — no API keys are stored for Azure
+services (except Azure Maps subscription key which is a separate pattern).
+
+Credential Priority (config.py → get_azure_credential()):
+  1. User-assigned ManagedIdentityCredential (if AZURE_MANAGED_IDENTITY_CLIENT_ID is set)
+  2. System-assigned ManagedIdentityCredential (Azure Container Apps / App Service)
+  3. DefaultAzureCredential fallback (local dev — AzureCLI, PowerShell, VS Code)
+
+Azure OpenAI uses get_bearer_token_provider() with cognitiveservices scope.
+Azure Maps uses subscription-key header OR Bearer token + client-id.
+Azure AI Search uses the credential directly via SearchClient.
+Azure Speech uses a token from cognitiveservices scope.
+
+Sanitization: config.py strips AZURE_CLIENT_ID/AZURE_TENANT_ID/AZURE_CLIENT_SECRET
+from os.environ to prevent the SDK credential chain from misinterpreting them.
+
+6. DATABASE SCHEMA
+────────────────────────────────────────────────────────────────────────
+Database: SQLite file → nexus.db (auto-created, auto-seeded if empty)
+ORM: SQLAlchemy 2.x with declarative_base
+
+Tables:
+  drivers            — id (PK), name, phone, email, license_number, status, lat/lng, rating, total_trips
+  vehicles           — id (PK), plate_number, type, make, model, year, status, eld_device_id, capacity_tons
+  shipments          — id (PK), tracking_id (unique), driver_id (FK), vehicle_id (FK),
+                       status (scheduled|picked_up|in_transit|delayed|delivered|exception),
+                       priority (low|medium|high|critical),
+                       origin/dest city/state/lat/lng/address, current lat/lng/heading/speed,
+                       shipper/receiver name & contact, cargo fields (type, weight, hazmat, temp),
+                       schedule fields (pickup, delivery), distance/progress metrics
+  checkpoints        — id (PK), shipment_id (FK), name, city/state/lat/lng, status, planned/actual arrival
+  tracking_events    — id (PK), shipment_id (FK), event_type, title, description, lat/lng, timestamp
+  notifications      — id (PK), shipment_id (FK), type, severity, title, message, recipient, acknowledged
+  agent_messages     — id (PK), from_agent, to_agent, message_type, payload_json, timestamp, processed
+
+Relationships:
+  Driver 1→N Shipments
+  Vehicle 1→N Shipments
+  Shipment 1→N Checkpoints, TrackingEvents, Notifications
+
+Seed Data (seed_data.py):
+  - 30 drivers, 20 vehicles, 50 shipments
+  - 30 US cities with lat/lng coordinates
+  - 20 shipper/receiver companies
+  - 16 cargo types
+  - Checkpoints, tracking events, notifications auto-generated per shipment
+  - Deterministic random seed (42) for reproducible data
+
+7. MULTI-AGENT ARCHITECTURE
+────────────────────────────────────────────────────────────────────────
+All agents inherit from BaseAgent (agents/base_agent.py) and connect
+to a shared in-process EventBus (services/event_bus.py).
+
+Agent Hierarchy:
+  AgentOrchestrator (central coordinator)
+    ├── ShipmentTrackingAgent
+    ├── RouteOptimizationAgent
+    ├── DriverVoiceAgent
+    ├── NotificationAgent
+    └── DashboardAgent
+
+7a. BaseAgent (agents/base_agent.py)
+  - Abstract base class for all agents
+  - Connects to EventBus on __init__
+  - Methods: subscribe(), publish(), process_query(), handle_event(), get_info()
+  - All agents override process_query() for direct queries
+  - All agents override _setup_subscriptions() for event types they listen to
+
+7b. AgentOrchestrator (agents/orchestrator.py)
+  - Instantiates and holds references to all 5 agents
+  - route_query(query, context) → classifies intent → delegates to target agent
+  - _classify_target() → keyword-based fast classification:
+      track/where/status/shipment/eta/deliver → shipment_tracking
+      route/direction/navigate/traffic/weather → route_optimization
+      notify/alert/escalat/exception           → notification
+      dashboard/kpi/metric/analytics           → dashboard
+      voice/speak/driver                       → driver_voice
+      default                                  → shipment_tracking
+  - _general_response() → uses Azure OpenAI with system KPIs for unclassified queries
+  - Subscribes to: user_query
+
+7c. ShipmentTrackingAgent (agents/shipment_tracking.py)
+  - process_query() → sends AI prompt with shipment context → Azure OpenAI
+  - get_shipment_status(id) → DB lookup with include_related option
+  - get_all_active() → all in_transit/picked_up/delayed/exception shipments
+  - predict_eta(id) → distance/speed calculation with random delay factor
+  - detect_delays() → all delayed/exception shipments
+  - _process_location_update() → updates lat/lng/speed in DB, publishes tracking_updated
+  - _process_driver_status() → updates shipment status, creates TrackingEvent
+  - Subscribes to: location_update, status_request, driver_status_update
+
+7d. RouteOptimizationAgent (agents/route_optimization.py)
+  - process_query() → AI prompt with route data → Azure OpenAI
+  - optimize_route(id) → calls Azure Maps get_route(), overlays weather conditions
+  - get_next_stop(id) → next pending checkpoint from DB
+  - get_weather(id) → current weather + weather along route + destination weather
+  - analyze_route_ai(id) → THE KEY AI FEATURE:
+      Gathers route data, weather data, checkpoint data → constructs rich context →
+      sends to Azure OpenAI with structured JSON output prompt →
+      returns: summary, risk_level, risk_factors, recommendation, weather_impact,
+               eta_confidence, optimization_tips, fuel_estimate, co2_estimate
+  - _get_conditions() → maps live Azure Maps weather to traffic/delay factors
+  - _weather_advisory() → generates text advisories from weather data
+  - Subscribes to: route_query, tracking_updated, weather_alert
+
+7e. DriverVoiceAgent (agents/driver_voice.py)
+  - process_voice(audio) → STT → classify intent → route to agent → respond
+  - process_text_command(text, shipment_id) → classify_intent → _route_to_agent
+  - Intent classification (azure_speech_service.py classify_intent()):
+      next_stop, status_update, eta_query, emergency, weather_query,
+      route_query, break_request, temp_query, general_query
+  - _route_to_agent() → dispatches to appropriate agent based on intent:
+      next_stop/route_query/eta_query  → route_optimization
+      status_update                    → updates DB directly, publishes status_changed
+      emergency                        → publishes emergency_alert
+      weather_query                    → route_optimization
+      temp_query                       → shipment_tracking
+      break_request                    → canned response
+      default                          → orchestrator
+  - _update_shipment_status() → persists status change in DB
+  - _extract_status() → maps natural language to status enum
+  - Subscribes to: voice_command, driver_message
+
+7f. NotificationAgent (agents/notification.py)
+  - process_query() → AI prompt → Azure OpenAI
+  - get_notifications(limit, unread_only) → DB query
+  - get_unread_count() → count of unacknowledged notifications
+  - acknowledge(id) → mark notification read
+  - create_notification() → insert to DB, publish new_notification event
+  - Event-driven auto-notifications:
+      _on_status_change() → creates notifications for delivered/exception/pickup/transit/delayed
+      _on_delay() → creates delay alert
+      _on_emergency() → creates critical emergency alert
+  - Subscribes to: status_changed, delay_detected, emergency_alert, tracking_updated
+
+7g. DashboardAgent (agents/dashboard_agent.py)
+  - process_query() → AI prompt with KPIs → Azure OpenAI
+  - get_kpis() → aggregated metrics: total shipments, in_transit, delivered, delayed,
+      exceptions, scheduled, on_time_rate, avg_progress, active/total drivers,
+      unread/critical alerts, total/remaining miles
+  - get_status_breakdown() → group by status
+  - get_priority_breakdown() → group by priority
+  - get_recent_events(limit) → latest tracking events
+  - get_fleet_positions() → all shipments with lat/lng, status, driver, cargo
+  - get_hourly_trend() → simulated hourly activity for charts
+  - get_cargo_distribution() → group by cargo_type
+  - Subscribes to: kpi_request
+
+8. EVENT BUS (services/event_bus.py)
+────────────────────────────────────────────────────────────────────────
+- Thread-safe in-process pub/sub (threading.Lock)
+- Singleton instance: event_bus (imported by all agents)
+- Methods: subscribe(type, handler), unsubscribe(), publish(type, data, source)
+- Maintains rolling history (last 5000 events, trimmed to 2500)
+- Events are dict: { type, data, source, timestamp }
+
+Event Types in Use:
+  user_query          → Orchestrator
+  location_update     → ShipmentTracking
+  status_request      → ShipmentTracking
+  driver_status_update→ ShipmentTracking
+  route_query         → RouteOptimization
+  tracking_updated    → RouteOptimization, Notification
+  weather_alert       → RouteOptimization
+  voice_command       → DriverVoice
+  driver_message      → DriverVoice
+  status_changed      → Notification (auto-generates alerts)
+  delay_detected      → Notification
+  emergency_alert     → Notification
+  kpi_request         → Dashboard
+  new_notification    → Pushed to browser via Socket.IO (app.py)
+  driver_interaction  → Published by DriverVoice (logging)
+
+9. AZURE SERVICE INTEGRATIONS
+────────────────────────────────────────────────────────────────────────
+
+9a. Azure OpenAI (services/azure_openai_service.py)
+  - Client: openai.AzureOpenAI with bearer token provider
+  - Function: chat_completion(messages, temperature, max_tokens) → str
+  - Falls back to _mock_response() if disabled or API fails
+  - Mock responses are keyword-matched (ETA, delay, weather, status, route, temp)
+  - Used by: All agents for natural language query processing
+  - Key use cases:
+    1. Shipment Q&A — ShipmentTrackingAgent answers questions about shipments
+    2. Route Analysis — RouteOptimizationAgent.analyze_route_ai() produces
+       structured JSON with risk assessment, recommendations, fuel/CO2 estimates
+    3. Dashboard Insights — DashboardAgent answers KPI/analytics questions
+    4. Notification Q&A — NotificationAgent answers notification management questions
+    5. Driver Voice Responses — DriverVoiceAgent generates brief, driver-friendly answers
+    6. General Orchestrator — fallback for unclassified queries
+
+9b. Azure Maps (services/azure_maps_service.py)
+  - Auth: subscription-key or Bearer token + client-id
+  - Functions:
+    get_route(origin, dest) → distance, duration, traffic delay, polyline points
+    get_alternative_routes(origin, dest, max) → alternative route options
+    get_current_weather(lat, lng) → temp, wind, humidity, visibility, precipitation
+    get_weather_along_route(origin, dest, n) → weather at n sample points
+    get_weather_forecast(lat, lng, hours) → hourly forecast
+    geocode(address) → lat/lng
+  - Fallbacks: _estimate_route() (haversine + road factor), _mock_weather(), _mock_alternatives()
+
+9c. Azure AI Search (services/azure_search_service.py)
+  - Client: azure.search.documents.SearchClient with DefaultAzureCredential
+  - Function: search_knowledge(query, top) → list of {content, score, title}
+  - Fallback: _local_search() — keyword search against TrackingEvents and Notifications in SQLite
+  - Index: nexus-supply-chain
+
+9d. Azure Speech (services/azure_speech_service.py)
+  - Auth: cognitiveservices token → SpeechConfig
+  - Functions:
+    speech_to_text(audio_bytes) → {text, confidence, source}
+    text_to_speech(text) → audio bytes
+    classify_intent(text) → {intent, confidence, original_text}
+  - Intent categories: next_stop, status_update, eta_query, emergency, weather_query,
+    route_query, break_request, temp_query, general_query
+  - Falls back to client-side Web Speech API if disabled
+
+10. REST API ENDPOINTS (api/routes.py)
+────────────────────────────────────────────────────────────────────────
+Blueprint: /api
+
+Shipments:
+  GET  /api/shipments                   — List shipments (filter: status, search, limit)
+  GET  /api/shipments/next-id           — Next available tracking ID
+  GET  /api/shipments/<id>              — Get shipment detail (with related data)
+  GET  /api/shipments/<id>/eta          — Predict ETA
+  GET  /api/shipments/<id>/route        — Get optimized route
+  GET  /api/shipments/<id>/next-stop    — Get next checkpoint
+  GET  /api/shipments/<id>/weather      — Weather at location + along route
+  GET  /api/shipments/<id>/route-analysis — AI-powered route analysis (Azure OpenAI)
+  POST /api/shipments                   — Create new shipment
+
+Drivers:
+  GET  /api/drivers                     — List all drivers
+  GET  /api/drivers/<id>                — Get driver detail
+
+Voice / Chat:
+  POST /api/voice/command               — Process text voice command
+  POST /api/agents/query                — Route query to orchestrator
+  GET  /api/agents/info                 — List all agents' info
+
+Notifications:
+  GET  /api/notifications               — List notifications (filter: unread, limit)
+  GET  /api/notifications/count         — Unread count
+  GET  /api/notifications/triage        — AI triage of unread notifications (Azure OpenAI)
+  POST /api/notifications/<id>/acknowledge — Acknowledge notification
+
+Dashboard / Analytics:
+  GET  /api/dashboard/kpis              — Aggregated KPIs
+  GET  /api/dashboard/shift-briefing    — AI shift briefing summary (Azure OpenAI)
+  GET  /api/dashboard/fleet             — Fleet positions for map
+  GET  /api/dashboard/status-breakdown  — Status distribution
+  GET  /api/dashboard/priority-breakdown— Priority distribution
+  GET  /api/dashboard/recent-events     — Latest tracking events
+  GET  /api/dashboard/hourly-trend      — Hourly activity (simulated)
+  GET  /api/dashboard/cargo-distribution— Cargo type distribution
+
+Weather:
+  GET  /api/weather/current             — Current weather at lat/lng or shipment location
+  GET  /api/weather/route/<id>          — Weather along a shipment's route
+  GET  /api/weather/forecast            — Hourly forecast at lat/lng
+
+Search (RAG):
+  GET  /api/search?q=...               — Knowledge base search
+
+Reference:
+  GET  /api/reference/cities            — Available cities with coordinates
+  GET  /api/reference/options           — Cargo types, companies, priorities for forms
+
+Delays:
+  GET  /api/delays                      — All delayed/exception shipments
+
+11. WEBSOCKET EVENTS (app.py — Socket.IO)
+────────────────────────────────────────────────────────────────────────
+Server → Client:
+  connected           — Connection confirmation
+  agent_response       — Response from agent query
+  voice_response       — Response from voice command
+  fleet_update         — Fleet positions array
+  new_notification     — Real-time notification push (wired via event_bus)
+
+Client → Server:
+  agent_query          — { query, context } → routes to orchestrator
+  voice_command        — { text, shipment_id } → routes to DriverVoiceAgent
+  request_fleet_update — Triggers fleet position refresh
+
+12. FRONTEND ARCHITECTURE
+────────────────────────────────────────────────────────────────────────
+
+12a. Pages:
+  / (dashboard.html) — Control Tower Dashboard
+    - Fleet map (Leaflet) showing all shipment positions as truck markers
+    - KPI cards (total, in-transit, delayed, on-time rate, etc.)
+    - Shipment list with search/filter by status
+    - Shipment detail panel (route on map, ETA, checkpoints, events, weather)
+    - AI Chat panel for asking questions about shipments
+    - Shift Briefing panel (slide-out, generates AI-powered shift summary)
+    - Route Planner for creating new shipments
+    - AI Agents info panel
+    - Notification panel (slide-out) with AI Triage button
+    - Route analysis with AI-generated insights
+    - Weather overlay on route
+
+  /driver (driver.html) — Driver Co-Pilot
+    - Active shipment selector (dropdown of in-transit shipments)
+    - Next stop display
+    - Voice recording button (Web Speech API)
+    - Text command input fallback
+    - Quick action buttons (Next Stop, Check ETA, Arrived, Report Delay, Weather, Break)
+    - Status update buttons (Picked Up, In Transit, Delivered, Emergency)
+    - AI response display with agent/intent tags
+    - Text-to-speech for responses
+
+  /analytics (analytics.html) — Analytics Page
+    - KPI summary cards
+    - Charts: Status breakdown (doughnut), Priority breakdown (bar),
+      Hourly trend (line), Cargo distribution (horizontal bar)
+
+12b. JavaScript Modules:
+  app.js    — NEXUS global object with:
+    - API helper methods (getShipments, getShipment, getKPIs, voiceCommand,
+      getShiftBriefing, getNotificationTriage, etc.)
+    - Socket.IO connection and event handlers
+    - Notification panel management
+    - AI chat panel (ask questions, show responses)
+    - Keyboard shortcuts (Escape to close panels including Shift Briefing)
+    - Utility functions (formatDate, statusLabel, statusColor)
+
+  dashboard.js — Dashboard object with:
+    - loadKPIs(), loadShipments(), selectShipment(), showDetailPanel()
+    - Route display on map, alternative routes
+    - Weather panel, route analysis panel
+    - Shift Briefing: showShiftBriefing(), closeShiftBriefing(),
+      generateShiftBriefing() — renders rich briefing card with status,
+      critical actions, risk watch, priority shipments, performance notes
+    - Notification Triage: triageNotifications() — renders severity
+      badges, grouped alerts, numbered recommended actions
+    - Route planner (new shipment creation)
+    - Settings panel, agents panel
+
+  map.js    — NexusMap object with:
+    - Leaflet map initialization (dark tiles from CartoDB)
+    - Fleet markers with status-colored truck SVG icons
+    - Route polyline rendering with animated dashes
+    - Origin/destination markers
+    - Checkpoint markers
+    - Alternative route display
+    - Weather markers along route
+    - City label overlay (30 major US cities)
+
+  voice.js  — Voice object with:
+    - Web Speech API: SpeechRecognition for STT
+    - SpeechSynthesis for TTS responses
+    - Recording toggle UI
+    - Command processing → NEXUS.voiceCommand() API call
+    - Response display with agent tags
+
+13. AZURE OPENAI USE CASES (Current)
+────────────────────────────────────────────────────────────────────────
+1. Shipment Q&A (ShipmentTrackingAgent.process_query)
+   - User asks about a specific shipment's status, ETA, delays, temperature
+   - System prompt includes shipment data from DB
+   - Used from: Dashboard AI Chat, Voice commands
+
+2. Route Analysis (RouteOptimizationAgent.analyze_route_ai)
+   - Deep AI analysis of a shipment's route
+   - Gathers: route data, real-time weather, checkpoints, cargo info
+   - Returns structured JSON: risk_level, risk_factors, recommendations,
+     weather_impact, eta_confidence, optimization_tips, fuel/CO2 estimates
+   - Used from: Dashboard route analysis panel
+
+3. Route Q&A (RouteOptimizationAgent.process_query)
+   - General route/traffic/weather questions with route context
+   - Used from: Dashboard AI Chat, Voice commands
+
+4. Dashboard Insights (DashboardAgent.process_query)
+   - Questions about fleet KPIs, performance, analytics
+   - System prompt includes current aggregated KPIs
+   - Used from: Dashboard AI Chat
+
+5. Notification Q&A (NotificationAgent.process_query)
+   - Questions about notification management, escalation
+   - Used from: Dashboard AI Chat
+
+6. Driver Voice Responses (DriverVoiceAgent._get_ai_response)
+   - Brief, driver-friendly responses for voice commands
+   - Kept under 3 sentences for road safety
+   - Used from: Driver Co-Pilot app
+
+7. General/Orchestrator Response (AgentOrchestrator._general_response)
+   - Fallback for queries that don't match any specific agent
+   - System prompt includes current KPIs
+   - Used from: Dashboard AI Chat
+
+8. Shift Briefing (DashboardAgent.generate_shift_briefing)
+   - Generates a comprehensive shift-start/handoff briefing
+   - Gathers: fleet KPIs, delayed/exception shipments, high-priority in-transit,
+     unread alert counts
+   - Returns structured JSON: headline, overall_status, summary,
+     critical_actions[], risk_watch[], high_priority_shipments[],
+     performance_note, driver_note
+   - Used from: Dashboard Shift Briefing panel (📋 button / sidebar)
+
+9. Notification Triage (NotificationAgent.triage_notifications)
+   - AI-powered triage of up to 50 unread notifications
+   - Groups notifications by severity, identifies patterns, prioritizes response
+   - Returns structured JSON: headline, counts (critical/warning/info/total),
+     summary, groups[] (severity, count, items[]), recommended_actions[]
+   - Used from: Dashboard Notification panel (AI Triage button)
+
+14. DATA FLOW — TYPICAL USER INTERACTIONS
+────────────────────────────────────────────────────────────────────────
+
+Flow A: Dashboard — Ask about a shipment
+  User types in AI Chat → Socket.IO "agent_query" →
+  Orchestrator._classify_target() → "shipment_tracking" →
+  ShipmentTrackingAgent.process_query(query, {shipment_id}) →
+  Loads shipment from DB → Constructs prompt with shipment data →
+  chat_completion() → Azure OpenAI → Response →
+  Socket.IO "agent_response" → Displayed in chat panel
+
+Flow B: Dashboard — View route analysis
+  User clicks "Route Analysis" on shipment detail →
+  GET /api/shipments/<id>/route-analysis →
+  RouteOptimizationAgent.analyze_route_ai() →
+  Gathers route (Azure Maps), weather (Azure Maps), checkpoints (DB) →
+  Constructs rich context JSON → chat_completion() → Azure OpenAI →
+  Structured JSON response → Rendered in analysis panel
+
+Flow C: Driver — Voice command
+  Driver taps mic → Web Speech API records → STT transcription →
+  POST /api/voice/command { text, shipment_id } →
+  DriverVoiceAgent.process_text_command() →
+  classify_intent() → intent (e.g., "eta_query") →
+  _route_to_agent() → calls appropriate agent →
+  Response → HTTP 200 → Displayed + spoken via TTS
+
+Flow D: Driver — Status update
+  Driver taps "Picked Up" button → command: "Status update: picked up cargo" →
+  DriverVoiceAgent → classify_intent() → "status_update" →
+  _extract_status() → "picked_up" →
+  _update_shipment_status() → DB update + TrackingEvent created →
+  publish("status_changed") → NotificationAgent._on_status_change() →
+  create_notification() → publish("new_notification") →
+  Socket.IO → Dashboard receives real-time notification
+
+Flow E: Real-time notification push
+  Any agent publishes event (e.g., "status_changed") →
+  NotificationAgent handles event → creates Notification in DB →
+  Publishes "new_notification" on event bus →
+  app.py handler → socketio.emit("new_notification") →
+  All connected browsers receive notification in real-time
+
+Flow F: Dashboard — Map & fleet positions
+  Dashboard loads → GET /api/dashboard/fleet →
+  DashboardAgent.get_fleet_positions() → All shipments with lat/lng →
+  NexusMap.updateFleet() → Leaflet markers updated →
+  Periodic refresh or Socket.IO fleet_update events
+
+Flow G: Dashboard — Shift Briefing
+  User clicks 📋 button (header or sidebar) → Shift Briefing panel slides in →
+  User clicks "Generate Briefing" → GET /api/dashboard/shift-briefing →
+  DashboardAgent.generate_shift_briefing() →
+  Gathers KPIs, delayed shipments, high-priority in-transit, unread alerts →
+  Constructs structured prompt → chat_completion() → Azure OpenAI →
+  JSON response → Rendered as rich briefing card: headline, status badge,
+  critical actions, risk watch items, priority shipments table,
+  performance & driver notes
+
+Flow H: Dashboard — Notification AI Triage
+  User clicks "AI Triage" in notification panel →
+  GET /api/notifications/triage →
+  NotificationAgent.triage_notifications(limit=50) →
+  Loads unread notifications → Constructs triage prompt →
+  chat_completion() → Azure OpenAI →
+  JSON response → Rendered in notification panel: severity badge counts,
+  grouped alerts with descriptions, numbered recommended actions
+
+15. MOCK / FALLBACK BEHAVIOR
+────────────────────────────────────────────────────────────────────────
+When Azure services are disabled (feature flags = false) or fail:
+
+Azure OpenAI → Mock responses based on keyword matching in user message
+  (ETA, delay, weather, status, route, temperature → canned JSON responses)
+  Shift Briefing → Mock structured briefing with headline, actions, risks, shipments
+  Notification Triage → Mock triage with severity groups, counts, recommendations
+
+Azure Maps → Local route estimation using haversine distance × 1.3 road factor,
+  synthetic polyline points, mock weather (random but plausible), mock alternatives
+
+Azure AI Search → Local SQLite search against TrackingEvents and Notifications
+  using keyword matching
+
+Azure Speech → Falls back to browser Web Speech API (STT: SpeechRecognition,
+  TTS: SpeechSynthesis). Intent classification always works (keyword-based local logic).
+
+16. SEED DATA REFERENCE
+────────────────────────────────────────────────────────────────────────
+Cities (30): New York, Los Angeles, Chicago, Houston, Phoenix, Philadelphia,
+  San Antonio, Dallas, San Francisco, Seattle, Denver, Boston, Atlanta, Miami,
+  Minneapolis, Nashville, Detroit, Portland, Las Vegas, Charlotte, Indianapolis,
+  Columbus, Kansas City, Memphis, Salt Lake City, St. Louis, Tampa, Pittsburgh,
+  Cincinnati, Orlando
+
+Cargo Types (16): Electronics, Automotive Parts, Pharmaceuticals, Consumer Goods,
+  Fresh Produce, Frozen Foods, Industrial Equipment, Textiles, Furniture,
+  Building Materials, Chemicals, Beverages, Medical Supplies, Machinery,
+  Paper Products, Retail Goods
+
+Shipment Statuses: scheduled, picked_up, in_transit, delayed, delivered, exception
+Priorities: low, medium, high, critical
+Driver Statuses: available, driving, on_break, off_duty
+Checkpoint Statuses: pending, arrived, departed, skipped
+
+17. KEY DESIGN PATTERNS
+────────────────────────────────────────────────────────────────────────
+- Feature flags for all Azure services (graceful degradation)
+- Every Azure service has a local fallback (app works fully offline)
+- Singleton pattern for Azure clients (lazy initialization)
+- Event-driven architecture via in-process EventBus
+- Agents are loosely coupled (communicate only via events + orchestrator)
+- Real-time push via Socket.IO (notifications, fleet updates)
+- Structured JSON responses from Azure OpenAI (with fallback parsing)
+- Role-based Azure auth (no API keys for OpenAI/Search/Speech)
+- Auto-seeding: empty DB is detected on startup and populated automatically
+════════════════════════════════════════════════════════════════════════

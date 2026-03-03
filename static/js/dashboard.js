@@ -948,6 +948,185 @@ const Dashboard = {
     closeAgentsPanel() {
         document.getElementById('agents-panel')?.classList.remove('open');
     },
+
+    // ── Shift Briefing ────────────────────────────────────
+    showShiftBriefing() {
+        const panel = document.getElementById('briefing-panel');
+        if (!panel) return;
+        panel.classList.add('open');
+    },
+
+    closeShiftBriefing() {
+        document.getElementById('briefing-panel')?.classList.remove('open');
+    },
+
+    async generateShiftBriefing() {
+        const btn = document.getElementById('gen-briefing-btn');
+        const content = document.getElementById('briefing-content');
+        if (!content) return;
+
+        // Show loading state
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="rp-ai-sparkle">✦</span> Generating…'; }
+        content.innerHTML = `
+            <div style="padding:20px;text-align:center">
+                <div class="skeleton" style="height:24px;width:60%;margin:0 auto 16px"></div>
+                <div class="skeleton" style="height:16px;width:80%;margin:0 auto 8px"></div>
+                <div class="skeleton" style="height:16px;width:70%;margin:0 auto 8px"></div>
+                <div class="skeleton" style="height:60px;width:100%;margin:16px auto 8px"></div>
+                <div class="skeleton" style="height:60px;width:100%;margin:8px auto"></div>
+            </div>`;
+
+        const data = await NEXUS.getShiftBriefing();
+
+        if (!data || !data.briefing) {
+            content.innerHTML = '<div style="color:#ff5252;padding:20px;text-align:center">Failed to generate briefing. Try again.</div>';
+            if (btn) { btn.disabled = false; btn.innerHTML = '<span class="rp-ai-sparkle">✦</span> Retry'; }
+            return;
+        }
+
+        const b = data.briefing;
+        const statusColors = { green: '#00e676', yellow: '#ffab00', red: '#ff5252' };
+        const statusColor = statusColors[b.overall_status] || '#ffab00';
+
+        const criticalHtml = (b.critical_actions || []).map(a =>
+            `<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px">
+                <span style="color:#ff5252;font-size:14px;flex-shrink:0">🚨</span>
+                <span style="font-size:12px;color:var(--text-primary);line-height:1.5">${NEXUS.utils.esc(a)}</span>
+            </div>`
+        ).join('');
+
+        const riskHtml = (b.risk_watch || []).map(r =>
+            `<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px">
+                <span style="color:#ffab00;font-size:14px;flex-shrink:0">⚠️</span>
+                <span style="font-size:12px;color:var(--text-secondary);line-height:1.5">${NEXUS.utils.esc(r)}</span>
+            </div>`
+        ).join('');
+
+        const shipHtml = (b.high_priority_shipments || []).map(s =>
+            `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;padding:6px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.06)">
+                <span style="font-family:JetBrains Mono;font-size:11px;color:var(--accent-cyan);font-weight:600;flex-shrink:0">${NEXUS.utils.esc(s.tracking_id)}</span>
+                <span style="font-size:11px;color:var(--text-secondary)">${NEXUS.utils.esc(s.note)}</span>
+            </div>`
+        ).join('');
+
+        content.innerHTML = `
+            <div style="margin-bottom:20px">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+                    <div style="width:10px;height:10px;border-radius:50%;background:${statusColor};box-shadow:0 0 8px ${statusColor}80"></div>
+                    <div style="font-size:16px;font-weight:700;color:var(--text-primary);line-height:1.3">${NEXUS.utils.esc(b.headline)}</div>
+                </div>
+                <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:16px">${NEXUS.utils.esc(b.summary)}</div>
+            </div>
+
+            ${criticalHtml ? `
+            <div style="margin-bottom:18px">
+                <div style="font-size:12px;font-weight:600;color:#ff5252;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">🔴 Critical Actions</div>
+                ${criticalHtml}
+            </div>` : ''}
+
+            ${riskHtml ? `
+            <div style="margin-bottom:18px">
+                <div style="font-size:12px;font-weight:600;color:#ffab00;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">🟡 Risk Watch</div>
+                ${riskHtml}
+            </div>` : ''}
+
+            ${shipHtml ? `
+            <div style="margin-bottom:18px">
+                <div style="font-size:12px;font-weight:600;color:var(--accent-cyan);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px">📦 Priority Shipments</div>
+                ${shipHtml}
+            </div>` : ''}
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+                <div style="padding:10px 12px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.15);border-radius:8px">
+                    <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Performance</div>
+                    <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">${NEXUS.utils.esc(b.performance_note)}</div>
+                </div>
+                <div style="padding:10px 12px;background:rgba(0,180,216,0.06);border:1px solid rgba(0,180,216,0.15);border-radius:8px">
+                    <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Drivers</div>
+                    <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">${NEXUS.utils.esc(b.driver_note)}</div>
+                </div>
+            </div>
+
+            <div style="font-size:10px;color:var(--text-muted);text-align:center;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)">
+                Generated by NEXUS AI  •  ${new Date(data.generated_at).toLocaleString()}
+            </div>
+
+            <div style="text-align:center;margin-top:16px">
+                <button class="rp-ai-trigger-btn" onclick="Dashboard.generateShiftBriefing()" style="font-size:11px;padding:6px 16px">
+                    <span class="rp-ai-sparkle">✦</span> Regenerate
+                </button>
+            </div>
+        `;
+    },
+
+    // ── Notification Triage ───────────────────────────────
+    async triageNotifications() {
+        const btn = document.getElementById('triage-btn');
+        const resultDiv = document.getElementById('notif-triage-result');
+        if (!resultDiv) return;
+
+        // Show loading
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="rp-ai-sparkle">✦</span> Analyzing…'; }
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = `
+            <div style="padding:14px 16px">
+                <div class="skeleton" style="height:16px;width:70%;margin-bottom:8px"></div>
+                <div class="skeleton" style="height:12px;width:90%;margin-bottom:6px"></div>
+                <div class="skeleton" style="height:12px;width:60%"></div>
+            </div>`;
+
+        const data = await NEXUS.getNotificationTriage();
+
+        if (btn) { btn.disabled = false; btn.innerHTML = '<span class="rp-ai-sparkle">✦</span> AI Triage'; }
+
+        if (!data || !data.triage) {
+            resultDiv.innerHTML = '<div style="color:#ff5252;padding:14px 16px;font-size:12px">Triage failed. Try again.</div>';
+            return;
+        }
+
+        const t = data.triage;
+        const severityColors = { critical: '#ff5252', warning: '#ffab00', info: '#00b4d8' };
+
+        const groupsHtml = (t.groups || []).map(g => {
+            const gc = severityColors[g.severity] || '#8a94a6';
+            return `<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px">
+                <div style="width:6px;height:6px;border-radius:50%;background:${gc};margin-top:5px;flex-shrink:0"></div>
+                <div>
+                    <span style="font-size:11px;font-weight:600;color:var(--text-primary)">${NEXUS.utils.esc(g.label)}</span>
+                    <span style="font-size:11px;color:var(--text-muted)"> (${g.count})</span>
+                    <div style="font-size:10px;color:var(--text-secondary);margin-top:2px">${NEXUS.utils.esc(g.details)}</div>
+                </div>
+            </div>`;
+        }).join('');
+
+        const actionsHtml = (t.recommended_actions || []).map((a, i) => {
+            const isFirst = i === 0;
+            return `<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:4px">
+                <span style="font-size:10px;color:${isFirst ? '#ff5252' : 'var(--text-muted)'};flex-shrink:0;font-weight:600">${i + 1}.</span>
+                <span style="font-size:10px;color:${isFirst ? 'var(--text-primary)' : 'var(--text-secondary)'};line-height:1.4;${isFirst ? 'font-weight:500' : ''}">${NEXUS.utils.esc(a)}</span>
+            </div>`;
+        }).join('');
+
+        resultDiv.innerHTML = `
+            <div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(123,47,247,0.04)">
+                <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:6px">${NEXUS.utils.esc(t.headline)}</div>
+                <div style="display:flex;gap:10px;margin-bottom:10px">
+                    <span style="font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(255,82,82,0.15);color:#ff5252;font-weight:600">${t.critical_count} critical</span>
+                    <span style="font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(255,171,0,0.15);color:#ffab00;font-weight:600">${t.warning_count} warnings</span>
+                    <span style="font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(0,180,216,0.15);color:#00b4d8;font-weight:600">${t.info_count} info</span>
+                </div>
+                <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;margin-bottom:10px">${NEXUS.utils.esc(t.summary)}</div>
+                ${groupsHtml ? `<div style="margin-bottom:10px">${groupsHtml}</div>` : ''}
+                ${actionsHtml ? `
+                    <div style="font-size:10px;font-weight:600;color:var(--accent-cyan);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Recommended Actions</div>
+                    ${actionsHtml}
+                ` : ''}
+                <div style="font-size:9px;color:var(--text-muted);margin-top:8px;text-align:right">
+                    NEXUS AI Triage • ${new Date(data.generated_at).toLocaleString()}
+                </div>
+            </div>
+        `;
+    },
 };
 
 document.addEventListener('DOMContentLoaded', () => Dashboard.init());

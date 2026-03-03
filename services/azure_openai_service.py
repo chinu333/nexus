@@ -93,6 +93,54 @@ def _mock_response(messages: list[dict]) -> str:
             "agent": "shipment_tracking"
         })
 
+    # ── Shift Briefing mock ──
+    if any(w in user_msg for w in ["shift briefing", "shift handoff", "generate the shift briefing"]):
+        return json.dumps({
+            "headline": "Fleet Running Steady — 2 Delays and 1 Exception Need Attention",
+            "overall_status": "yellow",
+            "summary": "The fleet is operating at 94.2% on-time delivery with 28 shipments actively in transit. Two delayed shipments on the I-40 corridor and one temperature exception on a pharmaceutical load require immediate dispatcher review.",
+            "critical_actions": [
+                "Investigate temperature excursion on NXS-2026-0013 (Pharmaceuticals) — reefer unit may need service",
+                "Contact driver Marcus Johnson regarding 90-minute delay on NXS-2026-0007 (I-40 traffic)",
+                "Reroute NXS-2026-0022 via I-81 to avoid forecasted severe weather on I-95"
+            ],
+            "risk_watch": [
+                "Severe weather advisory along I-95 corridor — 5 shipments potentially affected",
+                "3 drivers approaching HOS limits within the next 4 hours",
+                "High-priority critical shipment NXS-2026-0031 entering congestion zone near Memphis"
+            ],
+            "high_priority_shipments": [
+                {"tracking_id": "NXS-2026-0013", "note": "Critical pharma load — temperature alert active"},
+                {"tracking_id": "NXS-2026-0007", "note": "High-priority electronics — delayed 90 min on I-40"},
+                {"tracking_id": "NXS-2026-0031", "note": "Critical shipment approaching Memphis congestion zone"}
+            ],
+            "performance_note": "On-time delivery rate is trending up 1.3% from last shift, driven by improved routing on the East Coast lanes.",
+            "driver_note": "18 of 30 drivers are currently active; 4 are on break and 8 are off duty. Fleet utilization is at 60%."
+        })
+
+    # ── Notification Triage mock ──
+    if any(w in user_msg for w in ["triage", "unread notification"]):
+        return json.dumps({
+            "headline": "12 Unread Alerts — 2 Critical, 4 Warnings, 6 Routine",
+            "total_unread": 12,
+            "critical_count": 2,
+            "warning_count": 4,
+            "info_count": 6,
+            "summary": "You have 2 critical alerts requiring immediate action: a temperature excursion on NXS-2026-0013 and a customs hold on NXS-2026-0018. Four delay warnings are clustered on Midwest routes due to weather. The remaining 6 are routine status updates and delivery confirmations.",
+            "groups": [
+                {"label": "Temperature & Cargo Exceptions", "count": 2, "severity": "critical", "details": "Reefer unit alarm on pharma shipment and a cargo weight discrepancy flagged at weigh station."},
+                {"label": "Delay Alerts — Midwest Weather", "count": 4, "severity": "warning", "details": "Four shipments on I-40 and I-70 reporting 30-90 minute delays due to severe thunderstorms."},
+                {"label": "Delivery Confirmations", "count": 4, "severity": "info", "details": "Four shipments successfully delivered in the last 2 hours — all on time."},
+                {"label": "Routine Status Updates", "count": 2, "severity": "info", "details": "Two driver status changes: pickup confirmed and in-transit update."}
+            ],
+            "recommended_actions": [
+                "URGENT: Check reefer telemetry for NXS-2026-0013 and contact driver immediately",
+                "Review customs documentation for NXS-2026-0018 — broker may need updated paperwork",
+                "Monitor Midwest weather radar — consider preemptive rerouting for I-40 shipments",
+                "Acknowledge the 6 routine notifications to clear the queue"
+            ]
+        })
+
     return json.dumps({
         "response": "I've analyzed your query across all active agents. Currently monitoring 50 shipments with a 94.2% on-time delivery rate. 28 shipments are in transit, 3 have exceptions requiring attention. The system is operating within normal parameters. How can I assist further?",
         "confidence": 0.82,
