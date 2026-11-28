@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#08090d">
+    <meta name="description" content="NEXUS executive briefing: a supply chain intelligence demo, from fleet visibility to coordinated AI agents.">
+    <title>NEXUS | The executive pitch</title>
+    <link rel="stylesheet" href="/static/css/pitch.css">
+    <script src="/static/js/pitch.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#slide-title-1">Skip to presentation</a>
+    <header class="pitch-header">
+        <a class="wordmark" href="/" aria-label="NEXUS dashboard"><span class="brand-symbol">N</span>NEXUS<span class="wordmark-divider"></span><span class="edition">Executive briefing</span></a>
+        <nav aria-label="Application">
+            <a href="/">Dashboard</a>
+            <a class="selected" href="/pitch" aria-current="page">Pitch</a>
+        </nav>
+        <div class="header-actions">
+            <button id="notes-toggle" type="button" title="Presenter notes (N)">Notes</button>
+            <button id="fullscreen-toggle" type="button" title="Toggle fullscreen (F)">Present <span aria-hidden="true">&#8599;</span></button>
+        </div>
+    </header>
+
+    <main id="deck" aria-label="NEXUS executive presentation">
+        <section class="slide dark hero" id="slide-1" aria-labelledby="slide-title-1" data-title="A new operating perspective">
+            <div class="hero-visual" aria-hidden="true">
+            <div class="hero-art" aria-hidden="true">
+                <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+                <div class="orb-core">N</div><span class="orbit-point point-one"></span><span class="orbit-point point-two"></span><span class="orbit-point point-three"></span>
+                <div class="orbit-caption">SIGNALS. CONNECTED.</div>
+            </div>
+            <span class="slide-watermark">NEXUS</span>
+            </div>
+            <div class="slide-content hero-copy">
+                <p class="eyebrow">Supply chain intelligence / CIO briefing</p>
+                <h1 id="slide-title-1" tabindex="-1">Every shipment.<br>One <span class="gradient-text">intelligent</span><br>view.</h1>
+                <p class="lede">Meet NEXUS. A connected control tower that brings operations, drivers, and AI into the same conversation.</p>
+                <div class="hero-bottom"><span class="pill">Five specialist agents. One experience.</span><span class="quiet">Product demo &amp; pilot vision</span></div>
+            </div>
+        </section>
+
+        <section class="slide light" id="slide-2" aria-labelledby="slide-title-2" data-title="The decision gap" hidden>
+            <div class="slide-content">
+                <p class="eyebrow">01 / The opportunity</p>
+                <h2 id="slide-title-2" tabindex="-1">The world moves fast.<br><span class="muted-heading">Decisions should, too.</span></h2>
+                <p class="lede">The challenge is not another dashboard.<br>It is closing the gap between knowing and acting.</p>
+                <div class="three-columns problem-grid">
+                    <article><span class="card-number">01</span><h3>Fragmented signals.</h3><p>Shipment status, weather, driver updates, and exceptions live in different places.</p><span class="card-tail">Bring the context together.</span></article>
+                    <article><span class="card-number">02</span><h3>Reactive decisions.</h3><p>Teams spend time finding the problem before they can decide what to do about it.</p><span class="card-tail">Surface what needs attention.</span></article>
+                    <article><span class="card-number">03</span><h3>Disconnected action.</h3><p>Dispatch and drivers need a shared picture, not another round of calls and handoffs.</p><span class="card-tail">Connect the conversation.</span></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide dark" id="slide-3" aria-labelledby="slide-title-3" data-title="Five agents. One experience." hidden>
+            <div class="slide-content">
+                <p class="eyebrow">02 / Meet the team behind the screen</p>
+                <h2 id="slide-title-3" tabindex="-1">Specialists by design.<br><span class="gradient-text">Connected by NEXUS.</span></h2>
+                <div class="agent-experience">
+                    <div class="agent-list" role="group" aria-label="Explore the five agents">
+                        <button class="agent-option active" data-agent="tracking" aria-pressed="true"><span>01</span>Shipment Tracking<span aria-hidden="true">&#8599;</span></button>
+                        <button class="agent-option" data-agent="driver" aria-pressed="false"><span>02</span>Driver Voice<span aria-hidden="true">&#8599;</span></button>
+                        <button class="agent-option" data-agent="route" aria-pressed="false"><span>03</span>Route Optimization<span aria-hidden="true">&#8599;</span></button>
+                        <button class="agent-option" data-agent="notification" aria-pressed="false"><span>04</span>Notification &amp; Exception<span aria-hidden="true">&#8599;</span></button>
+                        <button class="agent-option" data-agent="dashboard" aria-pressed="false"><span>05</span>Dashboard<span aria-hidden="true">&#8599;</span></button>
+                    </div>
+                    <div class="agent-spotlight" aria-live="polite" aria-atomic="true">
+                        <span class="spotlight-glyph" id="agent-glyph" aria-hidden="true">01</span>
+                        <p class="eyebrow" id="agent-role">Know where. Understand why.</p>
+                        <h3 id="agent-title">Shipment Tracking</h3>
+                        <p id="agent-description">Combines shipment records, progress, and event history to answer location, status, and ETA questions in context.</p>
+                        <div class="sample-query" id="agent-query">"What is the status of this shipment?"</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide light" id="slide-4" aria-labelledby="slide-title-4" data-title="The control tower" hidden>
+            <div class="slide-content product-layout">
+                <div>
+                    <p class="eyebrow">03 / See the operation</p>
+                    <h2 id="slide-title-4" tabindex="-1">The big picture.<br><span class="blue-text">The smallest detail.</span></h2>
+                    <p class="lede">Move from fleet-wide visibility to a single shipment's story. Without losing context.</p>
+                    <ul class="clean-list"><li>Fleet map and operational KPIs</li><li>Shipment, driver, and event drill-down</li><li>Weather context and a pinned AI conversation</li></ul>
+                    <a class="text-link" href="/" target="_blank" rel="noopener">Open the live control tower <span aria-hidden="true">&#8599;</span><span class="sr-only"> (new tab)</span></a>
+                </div>
+                <div class="product-window">
+                    <div class="window-top"><span class="window-dots" aria-hidden="true">&#9679; &#9679; &#9679;</span><span>NEXUS / Control Tower</span><span class="mini-badge">ILLUSTRATIVE</span></div>
+                    <div class="mini-kpis"><div><span>Visibility</span><strong>Fleet-wide</strong></div><div><span>Context</span><strong>Connected</strong></div><div><span>Intelligence</span><strong>On demand</strong></div></div>
+                    <div class="mini-map">
+                        <svg viewBox="0 0 560 290" role="img" aria-label="Illustrative connected shipment route across a stylized map">
+                            <defs><linearGradient id="route-gradient"><stop stop-color="#69d8ff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+                            <path class="map-land" d="M45 65L95 45 154 61 205 45 245 65 302 42 340 66 385 50 415 78 495 63 524 102 481 138 489 175 438 187 416 232 379 207 337 220 286 197 243 225 195 191 151 195 133 160 92 146 70 102Z"/>
+                            <g class="map-roads"><path d="M100 80L155 155 240 135 330 160 440 110"/><path d="M160 80L190 190M265 65L286 197M380 75L379 207"/><path d="M90 115L455 155M135 175L410 85"/></g>
+                            <path class="shipment-route" d="M104 103C155 99 151 180 230 160S340 81 432 132"/>
+                            <g class="map-pin"><circle cx="104" cy="103" r="7"/><circle cx="230" cy="160" r="7"/><circle cx="432" cy="132" r="7"/></g>
+                            <text x="78" y="83">ORIGIN</text><text x="204" y="188">IN TRANSIT</text><text x="410" y="112">DESTINATION</text>
+                        </svg>
+                        <div class="mini-shipment"><span class="live-dot"></span><div><strong>Every mile has a story.</strong><span>Route &middot; Driver &middot; Weather &middot; Events</span></div></div>
+                    </div>
+                    <div class="mini-ask"><span>Ask NEXUS</span><span>Why is this shipment delayed?</span><span aria-hidden="true">&#8593;</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide dark architecture-slide" id="slide-5" aria-labelledby="slide-title-5" data-title="Animated architecture" hidden>
+            <div class="slide-content">
+                <div class="section-heading"><div><p class="eyebrow">04 / Under the experience</p><h2 id="slide-title-5" tabindex="-1">Orchestrated.<span class="gradient-text"> Not isolated.</span></h2></div><span class="pill"><span class="live-dot"></span>Interactive architecture</span></div>
+                <div class="architecture-layout">
+                    <div class="architecture" aria-label="NEXUS architecture, from experiences to services">
+                        <div class="architecture-row experience-row"><div>Control Tower</div><div>Driver Co-Pilot</div><div>Analytics</div></div>
+                        <div class="architecture-link"><span>HTTP / WebSocket</span><i></i></div>
+                        <div class="architecture-row"><div class="wide-node">Flask API <span>REST endpoints + Socket.IO</span></div></div>
+                        <div class="architecture-link"><i></i></div>
+                        <div class="architecture-row"><div class="orchestrator-node">Agent Orchestrator <span>Keyword-based intent routing + shipment context</span></div></div>
+                        <div class="architecture-link branch-link"><i></i></div>
+                        <div class="architecture-row specialist-row" role="group" aria-label="Inspect an architecture agent">
+                            <button data-architecture-agent="tracking" class="active" aria-pressed="true">Shipment<br>Tracking</button>
+                            <button data-architecture-agent="driver" aria-pressed="false">Driver<br>Voice</button>
+                            <button data-architecture-agent="route" aria-pressed="false">Route<br>Optimization</button>
+                            <button data-architecture-agent="notification" aria-pressed="false">Notification<br>&amp; Exception</button>
+                            <button data-architecture-agent="dashboard" aria-pressed="false">Dashboard<br>Agent</button>
+                        </div>
+                        <div class="architecture-link"><span>Agent-specific data &amp; service access</span><i></i></div>
+                        <div class="architecture-row service-row"><div>Azure OpenAI</div><div>Azure Maps</div><div>Azure Speech</div><div>SQLite</div></div>
+                        <div class="event-bus"><span class="live-dot"></span>In-process event bus <span>Pub/sub collaboration &middot; notifications pushed through Socket.IO</span></div>
+                    </div>
+                    <aside class="architecture-inspector" aria-live="polite" aria-atomic="true">
+                        <p class="eyebrow">Explore a specialist</p><h3 id="architecture-agent-title">Shipment Tracking</h3>
+                        <p id="architecture-agent-description">Shipment records and event history provide context for natural-language status answers.</p>
+                        <span class="inspector-label">Key connections</span><p id="architecture-agent-services" class="connection-text">SQLite + Azure OpenAI</p>
+                        <div class="architecture-note">Azure AI Search supports the knowledge-search capability. Azure integrations depend on configuration; mock paths support the demo.</div>
+                    </aside>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide light flow-slide" id="slide-6" aria-labelledby="slide-title-6" data-title="The request flow" hidden>
+            <div class="slide-content">
+                <div class="section-heading"><div><p class="eyebrow">05 / Follow one question</p><h2 id="slide-title-6" tabindex="-1">A question in.<br><span class="blue-text">Contextual intelligence out.</span></h2></div><span class="pill">Illustrative walkthrough / no live API calls</span></div>
+                <div class="flow-steps" role="group" aria-label="Request flow stages">
+                    <button class="active" data-flow-step="0" aria-pressed="true"><span>01</span>Ask</button>
+                    <button data-flow-step="1" aria-pressed="false"><span>02</span>Receive</button>
+                    <button data-flow-step="2" aria-pressed="false"><span>03</span>Route</button>
+                    <button data-flow-step="3" aria-pressed="false"><span>04</span>Ground</button>
+                    <button data-flow-step="4" aria-pressed="false"><span>05</span>Reason</button>
+                    <button data-flow-step="5" aria-pressed="false"><span>06</span>Respond</button>
+                </div>
+                <div class="flow-detail" aria-live="polite" aria-atomic="true">
+                    <div><p class="eyebrow" id="flow-component">Control Tower / browser</p><h3 id="flow-title">Start with a real operational question.</h3><p id="flow-description">The operator selects a shipment and asks for its status. The browser includes the selected tracking ID as context.</p></div>
+                    <div class="flow-payload"><span id="flow-payload-label">THE QUESTION</span><pre id="flow-payload">"What is the status of this shipment?"</pre></div>
+                </div>
+                <div class="flow-controls"><button id="flow-play" class="primary-button" type="button">Play walkthrough</button><button id="flow-next" class="secondary-button" type="button">Next stage <span aria-hidden="true">&#8594;</span></button><button id="flow-reset" class="bare-button" type="button">Reset</button><span id="flow-progress">Stage 1 of 6</span></div>
+                <p class="footnote">This traces the shipment-status REST path. Voice commands have their own entry point; notification events can separately trigger WebSocket updates.</p>
+            </div>
+        </section>
+
+        <section class="slide dark" id="slide-7" aria-labelledby="slide-title-7" data-title="Intelligence in the workflow" hidden>
+            <div class="slide-content">
+                <p class="eyebrow">06 / Beyond visibility</p>
+                <h2 id="slide-title-7" tabindex="-1">Less information overload.<br><span class="gradient-text">More operational clarity.</span></h2>
+                <div class="capability-grid">
+                    <article><span class="capability-icon" aria-hidden="true">&#9728;</span><div><h3>A smarter shift handoff.</h3><p>AI-generated briefings bring fleet status and operational priorities into one starting point.</p><span class="feature-tag">Shift briefing</span></div></article>
+                    <article><span class="capability-icon" aria-hidden="true">&#9672;</span><div><h3>Focus on what matters.</h3><p>Notification triage helps organize and prioritize alerts for operator review.</p><span class="feature-tag">AI notification triage</span></div></article>
+                    <article><span class="capability-icon" aria-hidden="true">&#8644;</span><div><h3>Consider the road ahead.</h3><p>Route analysis brings weather, traffic, and alternatives into the dispatch conversation.</p><span class="feature-tag">Route planner</span></div></article>
+                    <article><span class="capability-icon" aria-hidden="true">&#9729;</span><div><h3>Put conditions in context.</h3><p>Shipment-level weather helps explain what is happening along the journey.</p><span class="feature-tag">Azure Maps weather</span></div></article>
+                </div>
+                <p class="footnote">AI supports decisions. Operators remain responsible for reviewing recommendations and choosing an action.</p>
+            </div>
+        </section>
+
+        <section class="slide light" id="slide-8" aria-labelledby="slide-title-8" data-title="The driver co-pilot" hidden>
+            <div class="slide-content driver-pitch-layout">
+                <div>
+                    <p class="eyebrow">07 / Close the loop</p><h2 id="slide-title-8" tabindex="-1">An operations center.<br><span class="blue-text">In the driver's pocket.</span></h2>
+                    <p class="lede">Voice and text bring the driver into the same operational picture.</p>
+                    <div class="driver-scenarios" role="group" aria-label="Preview scripted driver interactions"><button class="active" data-driver-scenario="eta" aria-pressed="true">Check ETA</button><button data-driver-scenario="delay" aria-pressed="false">Report delay</button><button data-driver-scenario="stop" aria-pressed="false">Next stop</button></div>
+                    <p class="footnote">Interactive previews are scripted, not live shipment data.<br>Voice interactions should be demonstrated while safely parked.</p>
+                    <a class="text-link" href="/driver" target="_blank" rel="noopener">Open Driver Co-Pilot <span aria-hidden="true">&#8599;</span><span class="sr-only"> (new tab)</span></a>
+                </div>
+                <div class="phone">
+                    <div class="phone-island" aria-hidden="true"></div><div class="phone-brand">NEXUS <span>Driver Co-Pilot</span></div>
+                    <div class="phone-route"><span>YOUR JOURNEY</span><strong>Origin <span aria-hidden="true">&#8594;</span> Destination</strong><div class="phone-progress"></div><span>Illustrative preview</span></div>
+                    <div class="voice-orb" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                    <div class="phone-conversation" aria-live="polite" aria-atomic="true"><p id="driver-question">"What's my ETA?"</p><div id="driver-answer">Your assigned shipment's ETA and remaining distance are available in one quick interaction.</div></div>
+                    <div class="phone-bottom">Voice when appropriate. Text when preferred.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide dark" id="slide-9" aria-labelledby="slide-title-9" data-title="From prototype to trusted pilot" hidden>
+            <div class="slide-content">
+                <p class="eyebrow">08 / The CIO perspective</p><h2 id="slide-title-9" tabindex="-1">Start with trust.<br><span class="gradient-text">Scale with evidence.</span></h2>
+                <div class="trust-layout">
+                    <article class="trust-card"><span class="pill">In this prototype</span><h3>A working foundation.</h3><ul class="clean-list"><li>Flask + Socket.IO application</li><li>Five focused agents and an in-process event bus</li><li>SQLite operational records</li><li>Configurable Azure integrations and mock paths</li></ul></article>
+                    <article class="trust-card future"><span class="pill">Before production / proposed gates</span><h3>Enterprise readiness.</h3><ul class="clean-list"><li>SSO, role-based access, and tenant isolation</li><li>Audit trails, data policy, and AI evaluation</li><li>Production data connectors and resilient storage</li><li>Monitoring, load testing, and cost guardrails</li></ul></article>
+                </div>
+                <div class="measurement-strip"><span>MEASURE THE PILOT</span><strong>Time to triage</strong><strong>Time to answer</strong><strong>Handoff completeness</strong><strong>Answer quality</strong></div>
+                <p class="footnote">Success thresholds are agreed with the business before the pilot. No production readiness or ROI claim is implied by this demo.</p>
+            </div>
+        </section>
+
+        <section class="slide dark closing" id="slide-10" aria-labelledby="slide-title-10" data-title="The next intelligent move" hidden>
+            <div class="closing-glow" aria-hidden="true"></div>
+            <div class="slide-content">
+                <p class="eyebrow">09 / The next move</p><h2 id="slide-title-10" tabindex="-1">Don't just track<br>the supply chain.<br><span class="gradient-text">Understand it.</span></h2>
+                <p class="lede">Sponsor a focused pilot. Prove the value.<br>Then decide how far to take it.</p>
+                <div class="pilot-phases"><div><span>01 / SCOPE</span><strong>One lane. One team.</strong><p>Choose a workflow and establish a baseline.</p></div><div><span>02 / PROVE</span><strong>Measure the difference.</strong><p>Evaluate usefulness, accuracy, and adoption.</p></div><div><span>03 / EXPAND</span><strong>Scale what earns trust.</strong><p>Progress through the enterprise readiness gates.</p></div></div>
+                <div class="closing-actions"><a class="primary-button" href="/" target="_blank" rel="noopener">See NEXUS in action <span aria-hidden="true">&#8599;</span><span class="sr-only"> (new tab)</span></a><a class="text-link" href="/analytics" target="_blank" rel="noopener">Explore analytics <span aria-hidden="true">&#8599;</span><span class="sr-only"> (new tab)</span></a><span class="quiet">Discussion / Questions</span></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="deck-controls" aria-label="Presentation controls">
+        <button id="overview-toggle" type="button" aria-haspopup="dialog" title="Slide overview (G)"><span aria-hidden="true">&#9783;</span> <span class="overview-label">All slides</span></button>
+        <div class="slide-position"><span id="slide-counter">01 / 10</span><span id="slide-caption">A new operating perspective</span></div>
+        <div class="slide-dots" role="group" aria-label="Jump to a slide">
+            {% for number in range(1, 11) %}
+            <button type="button" data-slide="{{ number }}" aria-label="Slide {{ number }}"{% if number == 1 %} aria-current="step"{% endif %}></button>
+            {% endfor %}
+        </div>
+        <div class="arrow-controls"><button id="previous-slide" type="button" aria-label="Previous slide" disabled>&#8592;</button><button id="next-slide" type="button" aria-label="Next slide">&#8594;</button></div>
+        <div class="deck-progress" aria-hidden="true"><span id="deck-progress-fill"></span></div>
+    </footer>
+    <span id="slide-announcement" class="sr-only" role="status" aria-live="polite"></span>
+    <p id="presentation-status" role="status" hidden></p>
+
+    <dialog id="slide-overview" aria-labelledby="overview-title">
+        <div class="dialog-heading"><div><p class="eyebrow">The story at a glance</p><h2 id="overview-title">Choose a slide.</h2></div><button type="button" data-close-dialog aria-label="Close slide overview">&#10005;</button></div>
+        <div id="overview-grid"></div><p class="dialog-hint">Navigate with arrow keys &middot; N for notes &middot; F for fullscreen &middot; Esc to close</p>
+    </dialog>
+    <dialog id="presenter-notes" aria-labelledby="notes-title">
+        <div class="dialog-heading"><div><p class="eyebrow">Presenter notes</p><h2 id="notes-title">A new operating perspective</h2></div><button type="button" data-close-dialog aria-label="Close presenter notes">&#10005;</button></div>
+        <p id="notes-body"></p><div class="notes-cue"><span>DEMO CUE</span><p id="notes-cue"></p></div><p class="dialog-hint">Notes are visible on this screen. Close before returning to the audience.</p>
+    </dialog>
+</body>
+</html>

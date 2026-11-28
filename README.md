@@ -721,6 +721,7 @@ The application will:
 | **Control Tower** | [http://localhost:5000](http://localhost:5000) | Main dashboard with map, KPIs, shipments |
 | **Driver View** | [http://localhost:5000/driver](http://localhost:5000/driver) | Mobile-optimized driver interface with voice |
 | **Analytics** | [http://localhost:5000/analytics](http://localhost:5000/analytics) | Charts and trend analysis |
+| **Pitch** | [http://localhost:5000/pitch](http://localhost:5000/pitch) | Interactive 10-slide CIO demo presentation |
 
 ---
 
@@ -730,10 +731,46 @@ The application will:
 - **Interactive Map** — Fleet visualization with live truck markers on dark CARTO tiles; click a shipment to see its route drawn on the map with origin/destination markers
 - **KPI Cards** — 6 key metrics (total shipments, in-transit, delivered, delayed, on-time rate, avg transit time) with animated counters
 - **Shipment List** — Filterable/searchable list; click any tracking ID to open the detail panel
-- **Detail Side Panel** — Slides in with route progress bar, shipment info, driver card, vehicle info, checkpoint timeline, event history
-- **AI Chat** — Natural language interface at the bottom of the detail panel; ask questions like *"Why is this shipment delayed?"*
+- **Detail Side Panel** — Slides in with route progress bar, shipment info, driver card, vehicle info, checkpoint timeline, event history; details scroll independently above the pinned question panel and Recent Events footer
+- **AI Chat** — Always-visible question panel with a taller multiline input and thin cyan/pink borders separated by a gap; ask questions like *"Why is this shipment delayed?"*. Press Enter or click Ask to send, and Shift+Enter for a new line. Long AI responses scroll within the question panel.
 - **Notification Panel** — Bell icon with unread count; slide-out panel with severity-coded alerts
 - **Event Ticker** — Scrolling bar at the bottom showing latest tracking events
+
+### CIO Pitch (`/pitch`)
+
+Open **Pitch** from the Dashboard or Analytics navigation for a self-contained,
+10-slide executive presentation. The deck uses system fonts and local assets; it
+does not call AI APIs, request microphone access, or load third-party presentation
+libraries.
+
+- **Story:** operational challenge, five agents, control tower, animated
+  architecture, request flow, workflow intelligence, driver co-pilot, readiness
+  gates, and a proposed pilot.
+- **Visual theme:** alternating deep-violet and complementary teal gradients
+  across all ten slides, with coordinated text accents, diagrams, animations,
+  controls, and slide-overview thumbnails.
+- **Interaction:** select agent cards and architecture nodes, play/pause or step
+  through the six-stage request flow, and preview scripted driver scenarios.
+- **Presenting:** use the on-screen arrows, Left/Right, Page Up/Down, or Space.
+  Home/End jump to the first/last slide. **G** opens the slide overview, **N**
+  opens presenter notes, and **F** requests fullscreen. Escape closes dialogs.
+  Presenter notes appear on the shared screen, not in a private presenter window.
+- **Annotations:** press **A** to toggle a thin red freehand pen, then drag with
+  a mouse, touch, or stylus to draw or handwrite. Press **C** to clear annotations
+  on all slides. The floating Pen/Clear controls offer the same actions. Marks
+  stay on their own slide when navigating and remain visible with the pen off;
+  normal slide interactions resume when disabled. Annotations last until cleared
+  or the page is reloaded and are excluded from printing. Shortcuts do not run
+  while typing in editable fields or while a presentation dialog is open.
+- **Deep links:** use `/pitch#slide-5` for architecture and `/pitch#slide-6`
+  for request flow. Live-demo links open the existing app pages in new tabs.
+- **Accessibility:** keyboard controls, labeled interactions, scrollable content
+  on smaller screens, reduced-motion support (manual request-flow stepping), and
+  a print layout that includes all ten slides.
+- **Demo boundaries:** illustrations, driver previews, and the request-flow
+  animation are explicitly illustrative. Production controls and pilot
+  measurements are presented as proposed work, not completed capabilities or
+  quantified business results.
 
 ### Driver Interface (`/driver`)
 - **Shipment Selector** — Dropdown to switch between assigned shipments
@@ -754,13 +791,13 @@ The application will:
 
 ## Azure Services Integration
 
-All Azure services use **role-based authentication** via `DefaultAzureCredential` — no API keys stored in configuration.
+Azure services support **role-based authentication** through the shared credential helper. Azure Maps also supports a server-side subscription key, which takes precedence when configured.
 
 | Service | Auth Method | Fallback When Disabled |
 |---------|-------------|----------------------|
 | **Azure OpenAI** | `DefaultAzureCredential` → Bearer token provider | Context-aware mock responses based on query keywords |
 | **Azure AI Search** | `DefaultAzureCredential` | Local SQLite `LIKE` full-text search |
-| **Azure Maps** | Client ID + `DefaultAzureCredential` | Haversine distance calculation + simulated routes |
+| **Azure Maps** | Server-side subscription key, or Maps account client ID + Azure credentials | Estimated routes/weather; basemap displays an explicit unavailable message |
 | **Azure Speech** | `DefaultAzureCredential` | Keyword-based intent classification + Web Speech API |
 
 ### Enabling Azure Services
@@ -773,6 +810,30 @@ All Azure services use **role-based authentication** via `DefaultAzureCredential
    - **Azure Speech**: `Cognitive Services Speech User`
 3. Update `.env` with your resource endpoints
 4. Set `ENABLE_AZURE_*=true` for each service you want to activate
+
+### Dashboard basemap (Azure Maps, no CARTO account needed)
+
+The Leaflet dashboard uses Azure Maps dark-grey raster tiles. Existing fleet markers,
+route overlays, and map controls are retained. Tiles and viewport attribution are
+requested through `/api/maps/tiles/{zoom}/{x}/{y}.png` and `/api/maps/attribution`;
+keys and bearer tokens stay on the server, never in browser URLs or JavaScript.
+
+- Set `ENABLE_AZURE_MAPS=true` and use the existing `AZURE_MAPS_SUBSCRIPTION_KEY`.
+- Alternatively, leave the key empty and set `AZURE_MAPS_CLIENT_ID` to the **Azure
+   Maps account's client ID**, not an app registration or managed-identity ID. The
+   server identity/local Azure login needs **Azure Maps Data Reader** on that account.
+- Restart the application after configuration or backend changes, then reload the
+   dashboard. No CARTO key is required. Basemap tile requests incur Azure Maps usage.
+- Attribution updates when the map moves or zooms. If authentication, attribution,
+   or tile loading fails, the map shows an error and **Retry map** rather than
+   substituting mock tiles or silently switching providers. Fleet overlays remain.
+- Before public deployment, protect these endpoints with application authentication
+   and gateway rate limits. Hiding a service key does not authorize application users
+   or prevent quota abuse; the current application is a prototype.
+
+Offline regression tests: `python -m unittest discover -s tests -p test_basemap.py`.
+These tests register only the map blueprint and mock Azure requests; they do not
+initialize or modify the shipment database.
 
 ---
 

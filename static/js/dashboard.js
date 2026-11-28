@@ -430,14 +430,21 @@ const Dashboard = {
         }
         responseDiv.classList.add('visible');
 
-        // Auto-scroll the detail panel so the AI response is visible
-        requestAnimationFrame(() => {
-            responseDiv.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        });
+        responseDiv.scrollTop = 0;
     },
 
     // ── Events ────────────────────────────────────────────
     bindEvents() {
+        const ticker = document.querySelector('.event-ticker');
+        if (ticker) {
+            const footerObserver = new ResizeObserver(() => {
+                document.documentElement.style.setProperty(
+                    '--detail-footer-height', `${ticker.getBoundingClientRect().height}px`
+                );
+            });
+            footerObserver.observe(ticker);
+        }
+
         // Shipment search
         const searchInput = document.getElementById('shipment-search');
         if (searchInput) {
@@ -470,7 +477,10 @@ const Dashboard = {
 
         // AI input enter key
         document.getElementById('ai-input')?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') this.askAI();
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                this.askAI();
+            }
         });
 
         // Global search

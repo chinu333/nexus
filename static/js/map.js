@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════
- *  NEXUS — Map Module (Leaflet + OpenStreetMap)
+ *  NEXUS — Map Module (Leaflet + Azure Maps)
  *  Interactive fleet map with truck markers, routes, popups
  * ═══════════════════════════════════════════════════════════
  */
@@ -11,6 +11,11 @@ const NexusMap = {
     routeLayer: null,
     cityLayer: null,
     markerCluster: null,
+    basemapLayer: null,
+    attributionControl: null,
+    _basemapAttribution: '',
+    _basemapRequestId: 0,
+    _basemapTimer: null,
 
     // Major US cities for map labels
     _cities: [
@@ -46,22 +51,61 @@ const NexusMap = {
         this.map = L.map(containerId, {
             center: [39.5, -98.5],   // Center of US
             zoom: 5,
+            minZoom: 2,
+            maxZoom: 19,
+            maxBounds: [[-85.05112878, -180], [85.05112878, 180]],
+            maxBoundsViscosity: 1,
             zoomControl: false,
             attributionControl: false,
         });
 
-        // Dark tile layer
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        // Same-origin tile proxy: the Azure Maps key stays on the server.
+        this.basemapLayer = L.tileLayer('/api/maps/tiles/{z}/{x}/{y}.png', {
             maxZoom: 19,
-        }).addTo(this.map);
+            tileSize: 256,
+            noWrap: true,
+            updateWhenIdle: true,
+            keepBuffer: 2,
+        });
+        this.basemapLayer.on('loading', () => { this._tileFailed = false; });
+        this.basemapLayer.on('tileerror', () => {
+            this._tileFailed = true;
+            this._setBasemapStatus('Azure Maps tiles could not load. Check server connectivity, credentials, or quota.', true);
+        });
+        this.basemapLayer.on('load', () => {
+            if (!this._tileFailed) this._setBasemapStatus('');
+        });
 
         // Zoom control
         L.control.zoom({ position: 'bottomright' }).addTo(this.map);
 
-        // Attribution
-        L.control.attribution({ position: 'bottomleft', prefix: '' })
-            .addAttribution('© OpenStreetMap © CARTO')
+        // Azure requires viewport-specific copyright attribution.
+        this.attributionControl = L.control.attribution({ position: 'bottomright', prefix: '' })
+            .addAttribution('© <a href="https://www.microsoft.com/maps/product/terms.html" target="_blank" rel="noopener noreferrer">Microsoft</a>')
             .addTo(this.map);
+
+        const statusControl = L.control({ position: 'bottomleft' });
+        statusControl.onAdd = () => {
+            const box = L.DomUtil.create('div', 'basemap-status');
+            box.setAttribute('role', 'status');
+            this._basemapStatus = box;
+            this._basemapStatusText = L.DomUtil.create('span', '', box);
+            this._basemapRetry = L.DomUtil.create('button', '', box);
+            this._basemapRetry.type = 'button';
+            this._basemapRetry.textContent = 'Retry map';
+            this._basemapRetry.addEventListener('click', () => this._refreshBasemap(true));
+            L.DomEvent.disableClickPropagation(box);
+            L.DomEvent.disableScrollPropagation(box);
+            return box;
+        };
+        statusControl.addTo(this.map);
+        this.map.on('moveend', () => {
+            // Invalidate pending requests immediately; debounce viewport changes.
+            this._basemapRequestId++;
+            clearTimeout(this._basemapTimer);
+            this._basemapTimer = setTimeout(() => this._refreshBasemap(), 200);
+        });
+        this._refreshBasemap();
 
         // Route overlay layer
         this.routeLayer = L.layerGroup().addTo(this.map);
@@ -82,6 +126,56 @@ const NexusMap = {
         });
 
         return this;
+    },
+
+    _setBasemapStatus(message, retry = false) {
+        this._basemapStatus.hidden = !message;
+        this._basemapStatusText.textContent = message;
+        this._basemapRetry.hidden = !retry;
+    },
+
+    async _refreshBasemap(retry = false) {
+        const requestId = ++this._basemapRequestId;
+        const bounds = this.map.getBounds();
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const params = new URLSearchParams({
+            zoom: this.map.getZoom(),
+            bounds: [
+                clamp(bounds.getWest(), -180, 180), clamp(bounds.getSouth(), -90, 90),
+                clamp(bounds.getEast(), -180, 180), clamp(bounds.getNorth(), -90, 90),
+            ].join(','),
+        });
+        if (!this.map.hasLayer(this.basemapLayer) || retry) {
+            this._setBasemapStatus('Loading Azure Maps…');
+        }
+        try {
+            const response = await fetch(`/api/maps/attribution?${params}`, { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Azure Maps is unavailable.');
+            if (!Array.isArray(data.copyrights) || !data.copyrights.length ||
+                !data.copyrights.every(item => typeof item === 'string' && item.trim())) {
+                throw new Error('Azure Maps attribution is unavailable.');
+            }
+            if (requestId !== this._basemapRequestId) return;
+
+            // Leaflet accepts HTML: escape provider text before displaying it.
+            const text = document.createElement('span');
+            text.textContent = data.copyrights.join(' | ');
+            if (this._basemapAttribution) this.attributionControl.removeAttribution(this._basemapAttribution);
+            this._basemapAttribution = text.innerHTML;
+            this.attributionControl.addAttribution(this._basemapAttribution);
+            if (!this.map.hasLayer(this.basemapLayer)) this.basemapLayer.addTo(this.map);
+            else if (retry) this.basemapLayer.redraw();
+        } catch (error) {
+            if (requestId !== this._basemapRequestId) return;
+            // Do not render tiles without the required attribution or silently
+            // switch to another provider. Fleet overlays remain available.
+            if (this.map.hasLayer(this.basemapLayer)) this.map.removeLayer(this.basemapLayer);
+            const message = error instanceof SyntaxError
+                ? 'Map service is unavailable. Restart the app and reload this page.'
+                : error.message;
+            this._setBasemapStatus(message, true);
+        }
     },
 
     // ── City Labels ───────────────────────────────────────

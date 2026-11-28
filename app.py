@@ -15,6 +15,7 @@ from config import config
 from database.models import init_db
 from agents.orchestrator import AgentOrchestrator
 from api.routes import api
+from api.maps import maps_api
 
 # ── Application Factory ──────────────────────────────────────────────────────
 
@@ -53,6 +54,7 @@ event_bus.subscribe("new_notification", _push_notification_to_clients)
 # ── Register API Blueprint ───────────────────────────────────────────────────
 
 app.register_blueprint(api)
+app.register_blueprint(maps_api)
 
 
 # ── Page Routes ──────────────────────────────────────────────────────────────
@@ -70,6 +72,11 @@ def driver_view():
 @app.route("/analytics")
 def analytics_view():
     return render_template("analytics.html")
+
+
+@app.route("/pitch")
+def pitch_view():
+    return render_template("pitch.html")
 
 
 # ── WebSocket Events ─────────────────────────────────────────────────────────

@@ -62,6 +62,10 @@
                     <span class="nav-icon">📈</span>
                     <span>Analytics</span>
                 </a>
+                <a href="/pitch" class="nav-item">
+                    <span class="nav-icon" aria-hidden="true">✦</span>
+                    <span>Pitch</span>
+                </a>
 
                 <div class="nav-divider"></div>
 
@@ -311,15 +315,16 @@
                 <div class="events-timeline" id="detail-events"></div>
             </div>
 
-            <!-- AI Chat -->
-            <div class="ai-chat-section">
-                <div class="detail-section-title">Ask NEXUS AI</div>
-                <div class="ai-chat-input">
-                    <input type="text" id="ai-input" placeholder="Ask about this shipment…">
-                    <button onclick="Dashboard.askAI()">Ask</button>
-                </div>
-                <div class="ai-response" id="ai-response"></div>
+        </div>
+
+        <!-- AI Chat -->
+        <div class="ai-chat-section">
+            <label class="detail-section-title" for="ai-input">Ask NEXUS AI</label>
+            <div class="ai-chat-input">
+                <textarea id="ai-input" rows="3" placeholder="Ask about this shipment…"></textarea>
+                <button onclick="Dashboard.askAI()">Ask</button>
             </div>
+            <div class="ai-response" id="ai-response" role="status" aria-live="polite"></div>
         </div>
     </div>
 
@@ -506,7 +511,7 @@
 
     <!-- Scripts -->
     <script src="/static/js/app.js"></script>
-    <script src="/static/js/map.js"></script>
+    <script src="/static/js/map.js?v=azure-basemap-1"></script>
     <script src="/static/js/dashboard.js"></script>
 </body>
 </html>
